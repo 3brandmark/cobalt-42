@@ -530,6 +530,7 @@ pub const TRACEDRAW_ONLY: &[&str] = &[
     "menu.tools.tracecut",
     "menu.tools.summa_marks",
     "menu.tools.graphtec_marks",
+    "menu.tools.summa_layers",
     "menu.tools.time_tracker",
     "menu.tools.plugins",
     "menu.tools.plugin_manager",
@@ -6727,6 +6728,9 @@ fn tools_menu(app: &mut App, ui: &mut Ui) {
     }
     if item(ui, "menu.tools.graphtec_marks", "", app.has_document()) {
         app.apply_brand_marks(crate::tracecut_cut::BrandKind::Graphtec);
+    }
+    if item(ui, "menu.tools.summa_layers", "", app.has_document()) {
+        app.apply_summa_layers();
     }
     // The image editor on the selected picture (as a double click on it).
     let picture = app.selected_bitmap();
