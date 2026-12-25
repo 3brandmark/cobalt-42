@@ -14660,3 +14660,5 @@ toolbar.summa_marks = "Marcas Summa"
 toolbar.summa_marks_desc = "Add Summa OPOS registration marks around the selection."
 toolbar.graphtec_marks = "Marcas Graphtec"
 toolbar.graphtec_marks_desc = "Add Graphtec registration marks around the selection."
+
+tracecut.marks_brand_desc = "Which cutter's registration marks: generic, Summa OPOS or Graphtec."
