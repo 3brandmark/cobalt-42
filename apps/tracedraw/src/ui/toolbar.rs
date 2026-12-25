@@ -353,6 +353,8 @@ pub(crate) fn item_action(id: &str) -> Option<icons::Action> {
         "options" => A::Options,
         "dockers" => A::Dockers,
         "launch" | "ai" => A::Launch,
+        "summa_marks" => A::SummaMarks,
+        "graphtec_marks" => A::GraphtecMarks,
         _ => return None,
     })
 }
@@ -398,6 +400,8 @@ pub(crate) fn item_name(id: &str) -> Option<String> {
         "zoom_page" => "toolbar.zoom_to_page",
         "zoom_width" => "toolbar.zoom_to_width",
         "zoom_height" => "toolbar.zoom_to_height",
+        "summa_marks" => "toolbar.summa_marks",
+        "graphtec_marks" => "toolbar.graphtec_marks",
         _ => return None,
     };
     Some(tr(key).trim_end_matches("···").to_string())
@@ -771,6 +775,32 @@ pub(crate) fn draw_item(app: &mut App, ui: &mut Ui, bar: &str, id: &str) {
         }
         "launch" => launch_button(app, ui, bar),
         "ai" => ai_button(app, ui),
+        "summa_marks" => {
+            if std_button(
+                ui,
+                icons::Action::SummaMarks,
+                &tip("toolbar.summa_marks"),
+                doc,
+                false,
+            )
+            .clicked()
+            {
+                app.apply_brand_marks(crate::tracecut_cut::BrandKind::SummaOpos);
+            }
+        }
+        "graphtec_marks" => {
+            if std_button(
+                ui,
+                icons::Action::GraphtecMarks,
+                &tip("toolbar.graphtec_marks"),
+                doc,
+                false,
+            )
+            .clicked()
+            {
+                app.apply_brand_marks(crate::tracecut_cut::BrandKind::Graphtec);
+            }
+        }
         "zoom_in" | "zoom_out" => {
             let zoom_in = id == "zoom_in";
             let (pic, key) = if zoom_in {
