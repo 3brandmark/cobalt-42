@@ -832,3 +832,4 @@ jobs:
           msstore publish $msix.FullName --appId $env:MSSTORE_APP_ID
           if ($LASTEXITCODE -ne 0) { throw "msstore publish failed ($LASTEXITCODE)" }
           "Microsoft Store: $($msix.Name) submitted for certification" >> $env:GITHUB_STEP_SUMMARY
+# scan trigger
