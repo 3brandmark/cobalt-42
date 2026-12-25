@@ -11,6 +11,7 @@
 //! - [`marks`]: registration marks for print and cut, and crop marks.
 
 pub mod bridges;
+pub mod brandmarks;
 pub mod hpgl;
 pub mod marks;
 pub mod order;
