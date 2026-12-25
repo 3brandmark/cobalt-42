@@ -6,12 +6,14 @@ use crate::ui::btn_icons::IconUi;
 use crate::app::Units;
 use crate::i18n::tr;
 use crate::tracecut::{ToolId, TraceCutState, WeedClick};
+use crate::tracecut_cut::BrandKind;
 use crate::tracecut_send::{Destination, CAN_SEND};
 use crate::ui::tips::RichTip;
 use crate::ui::tracecut::{length, row};
 use egui::Ui;
 use tracedraw_tracecut::cnc::{self, CncSpec, Lead, Milling, Ramp, Side, Zero};
 use tracedraw_tracecut::laser::{self, Firmware, GroupBy, Mode};
+use tracedraw_tracecut::cut::brandmarks::GraphtecPoints;
 use tracedraw_tracecut::cut::hpgl::{Machine, Origin, MAX_PASSES};
 use tracedraw_tracecut::cut::marks::MarkStyle;
 use tracedraw_tracecut::cut::order::{Direction, StartAt};
@@ -304,62 +306,166 @@ pub fn settings(ui: &mut Ui, units: Units, st: &mut TraceCutState) -> Option<Act
                 ui.radio_value(&mut s.page, true, tr("tracecut.marks_page"))
                     .rich_tip(crate::ui::tips::keyed("tracecut.marks_page"));
             });
-            let r = &mut s.spec;
-            row(ui, &tr("tracecut.marks_style"), |ui| {
+            row(ui, &tr("tracecut.marks_brand"), |ui| {
                 choice(
                     ui,
-                    "marks_style",
-                    &mut r.style,
+                    "marks_brand",
+                    &mut s.brand,
                     &[
-                        (MarkStyle::Square, "tracecut.mark_square"),
-                        (MarkStyle::Circle, "tracecut.mark_circle"),
-                        (MarkStyle::Corner, "tracecut.mark_corner"),
+                        (BrandKind::Generic, "tracecut.brand_generic"),
+                        (BrandKind::SummaOpos, "tracecut.brand_summa_opos"),
+                        (BrandKind::Graphtec, "tracecut.brand_graphtec"),
                     ],
-                    "tracecut.marks_style",
+                    "tracecut.marks_brand",
                 )
             });
-            if r.style == MarkStyle::Corner {
-                row(ui, &tr("tracecut.mark_arm"), |ui| {
-                    length(
-                        ui,
-                        units,
-                        &mut r.corner_length,
-                        (1.0, 200.0),
-                        "tracecut.mark_arm",
-                    )
-                });
-                row(ui, &tr("tracecut.mark_arm_width"), |ui| {
-                    length(
-                        ui,
-                        units,
-                        &mut r.corner_width,
-                        (0.1, 50.0),
-                        "tracecut.mark_arm_width",
-                    )
-                });
-            } else {
-                row(ui, &tr("tracecut.mark_size"), |ui| {
-                    length(ui, units, &mut r.size, (0.5, 100.0), "tracecut.mark_size")
-                });
+            match s.brand {
+                BrandKind::Generic => {
+                    let r = &mut s.spec;
+                    row(ui, &tr("tracecut.marks_style"), |ui| {
+                        choice(
+                            ui,
+                            "marks_style",
+                            &mut r.style,
+                            &[
+                                (MarkStyle::Square, "tracecut.mark_square"),
+                                (MarkStyle::Circle, "tracecut.mark_circle"),
+                                (MarkStyle::Corner, "tracecut.mark_corner"),
+                            ],
+                            "tracecut.marks_style",
+                        )
+                    });
+                    if r.style == MarkStyle::Corner {
+                        row(ui, &tr("tracecut.mark_arm"), |ui| {
+                            length(
+                                ui,
+                                units,
+                                &mut r.corner_length,
+                                (1.0, 200.0),
+                                "tracecut.mark_arm",
+                            )
+                        });
+                        row(ui, &tr("tracecut.mark_arm_width"), |ui| {
+                            length(
+                                ui,
+                                units,
+                                &mut r.corner_width,
+                                (0.1, 50.0),
+                                "tracecut.mark_arm_width",
+                            )
+                        });
+                    } else {
+                        row(ui, &tr("tracecut.mark_size"), |ui| {
+                            length(ui, units, &mut r.size, (0.5, 100.0), "tracecut.mark_size")
+                        });
+                    }
+                    row(ui, &tr("tracecut.mark_offset"), |ui| {
+                        length(
+                            ui,
+                            units,
+                            &mut r.offset,
+                            (0.0, 200.0),
+                            "tracecut.mark_offset",
+                        )
+                    });
+                    row(ui, &tr("tracecut.mark_spacing"), |ui| {
+                        length(
+                            ui,
+                            units,
+                            &mut r.spacing,
+                            (0.0, 10_000.0),
+                            "tracecut.mark_spacing",
+                        )
+                    });
+                }
+                BrandKind::SummaOpos => {
+                    let o = &mut s.opos;
+                    row(ui, &tr("tracecut.opos_marker"), |ui| {
+                        length(ui, units, &mut o.marker, (1.2, 10.0), "tracecut.opos_marker")
+                    });
+                    row(ui, &tr("tracecut.opos_x_distance"), |ui| {
+                        length(
+                            ui,
+                            units,
+                            &mut o.x_distance,
+                            (30.0, 1300.0),
+                            "tracecut.opos_x_distance",
+                        )
+                    });
+                    row(ui, &tr("tracecut.opos_y_distance"), |ui| {
+                        length(
+                            ui,
+                            units,
+                            &mut o.y_distance,
+                            (30.0, 1600.0),
+                            "tracecut.opos_y_distance",
+                        )
+                    });
+                    row(ui, &tr("tracecut.opos_margin"), |ui| {
+                        length(ui, units, &mut o.margin, (0.0, 200.0), "tracecut.opos_margin")
+                    });
+                    row(ui, "", |ui| {
+                        check(ui, &mut o.segments, "tracecut.opos_segments")
+                    });
+                    if o.segments {
+                        row(ui, &tr("tracecut.opos_segment_step"), |ui| {
+                            length(
+                                ui,
+                                units,
+                                &mut o.segment_step,
+                                (50.0, 2000.0),
+                                "tracecut.opos_segment_step",
+                            )
+                        });
+                    }
+                }
+                BrandKind::Graphtec => {
+                    let g = &mut s.graphtec;
+                    row(ui, &tr("tracecut.graph_points"), |ui| {
+                        choice(
+                            ui,
+                            "graph_points",
+                            &mut g.points,
+                            &[
+                                (GraphtecPoints::Two, "tracecut.graph_2"),
+                                (GraphtecPoints::Three, "tracecut.graph_3"),
+                                (GraphtecPoints::Four, "tracecut.graph_4"),
+                            ],
+                            "tracecut.graph_points",
+                        )
+                    });
+                    row(ui, &tr("tracecut.graph_length"), |ui| {
+                        length(ui, units, &mut g.length, (1.0, 200.0), "tracecut.graph_length")
+                    });
+                    row(ui, &tr("tracecut.graph_thickness"), |ui| {
+                        length(
+                            ui,
+                            units,
+                            &mut g.thickness,
+                            (0.1, 50.0),
+                            "tracecut.graph_thickness",
+                        )
+                    });
+                    row(ui, &tr("tracecut.graph_margin"), |ui| {
+                        length(
+                            ui,
+                            units,
+                            &mut g.margin,
+                            (0.0, 200.0),
+                            "tracecut.graph_margin",
+                        )
+                    });
+                    row(ui, &tr("tracecut.graph_x_step"), |ui| {
+                        length(
+                            ui,
+                            units,
+                            &mut g.x_step,
+                            (0.0, 10_000.0),
+                            "tracecut.graph_x_step",
+                        )
+                    });
+                }
             }
-            row(ui, &tr("tracecut.mark_offset"), |ui| {
-                length(
-                    ui,
-                    units,
-                    &mut r.offset,
-                    (0.0, 200.0),
-                    "tracecut.mark_offset",
-                )
-            });
-            row(ui, &tr("tracecut.mark_spacing"), |ui| {
-                length(
-                    ui,
-                    units,
-                    &mut r.spacing,
-                    (0.0, 10_000.0),
-                    "tracecut.mark_spacing",
-                )
-            });
         }
         _ => {}
     }

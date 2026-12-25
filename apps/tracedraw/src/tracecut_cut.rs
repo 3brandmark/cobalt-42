@@ -193,6 +193,18 @@ pub struct CutContourSettings {
 /// The bleed CutContour adds reaches up to 20 mm (#2098).
 pub const BLEED_RANGE: (f64, f64) = (0.0, 20.0);
 
+/// Which brand's registration marks to add.
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+pub enum BrandKind {
+    /// The generic marks of [`RegSpec`].
+    #[default]
+    Generic,
+    /// Summa OPOS markers (black squares in two rows).
+    SummaOpos,
+    /// Graphtec brackets (L shapes at the corners).
+    Graphtec,
+}
+
 /// Registration marks: their look, and whether they go inside the page
 /// (else around the selection).
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
@@ -200,6 +212,12 @@ pub const BLEED_RANGE: (f64, f64) = (0.0, 20.0);
 pub struct MarksSettings {
     pub spec: RegSpec,
     pub page: bool,
+    /// Brand-specific marks; [`BrandKind::Generic`] uses `spec`.
+    pub brand: BrandKind,
+    /// Summa OPOS settings (used when `brand` is [`BrandKind::SummaOpos`]).
+    pub opos: tracedraw_tracecut::cut::brandmarks::SummaOposSpec,
+    /// Graphtec settings (used when `brand` is [`BrandKind::Graphtec`]).
+    pub graphtec: tracedraw_tracecut::cut::brandmarks::GraphtecSpec,
 }
 
 /// A change of the drawing worked out by a Cut tool.
@@ -1020,7 +1038,15 @@ impl App {
             ..s.spec
         };
         let paths = area
-            .map(|a| marks::registration_marks(a, &spec))
+            .map(|a| match s.brand {
+                BrandKind::Generic => marks::registration_marks(a, &spec),
+                BrandKind::SummaOpos => {
+                    tracedraw_tracecut::cut::brandmarks::summa_opos_marks(a, &s.opos)
+                }
+                BrandKind::Graphtec => {
+                    tracedraw_tracecut::cut::brandmarks::graphtec_marks(a, &s.graphtec)
+                }
+            })
             .unwrap_or_default();
         Changes {
             label: "Registration Marks",
@@ -1611,6 +1637,27 @@ mod tests {
         assert!(children
             .iter()
             .all(|s| s.fill == Fill::Solid(Color::BLACK) && s.stroke.is_none()));
+    }
+
+    /// The brand picker routes to the Summa OPOS / Graphtec generators.
+    #[test]
+    fn brand_marks_route_to_their_generators() {
+        let mut app = App::headless();
+        let a = rect(&mut app, 50.0, 50.0, 40.0, 30.0);
+        app.select(vec![a]);
+        let opos = app.tracecut_marks(&MarksSettings {
+            brand: BrandKind::SummaOpos,
+            ..Default::default()
+        });
+        // One origin marker for a 40x30 selection at 400 mm spacing.
+        assert_eq!(opos.preview.len(), 1);
+        let graphtec = app.tracecut_marks(&MarksSettings {
+            brand: BrandKind::Graphtec,
+            ..Default::default()
+        });
+        assert_eq!(graphtec.preview.len(), 4);
+        // The marks apply like the generic ones.
+        assert!(app.tracecut_apply_changes(&graphtec));
     }
 
     /// #2098: with a bleed and Merge, a group of two overlapping
