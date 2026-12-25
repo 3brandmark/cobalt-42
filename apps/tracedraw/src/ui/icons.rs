@@ -768,6 +768,8 @@ pub enum Action {
     SummaMarks,
     /// Graphtec registration marks: four corner squares.
     GraphtecMarks,
+    /// Summa GoSign layers: three stacked sheets.
+    SummaLayers,
 }
 
 /// The green of the plus on New and New from Template.
@@ -1250,6 +1252,21 @@ pub fn draw_action(painter: &Painter, r: Rect, a: Action, color: Color32) {
                     s,
                     epaint::StrokeKind::Middle,
                 );
+            }
+        }
+        Action::SummaLayers => {
+            // Three stacked sheets: a layered job.
+            for (i, y) in [4.5, 8.0, 11.5].into_iter().enumerate() {
+                let stroke = if i == 0 { s } else { thin };
+                painter.add(epaint::PathShape::closed_line(
+                    vec![
+                        p(r, 8.0, y - 2.2),
+                        p(r, 13.5, y),
+                        p(r, 8.0, y + 2.2),
+                        p(r, 2.5, y),
+                    ],
+                    stroke,
+                ));
             }
         }
         Action::Delete => {

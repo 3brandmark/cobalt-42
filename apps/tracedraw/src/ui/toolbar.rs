@@ -355,6 +355,7 @@ pub(crate) fn item_action(id: &str) -> Option<icons::Action> {
         "launch" | "ai" => A::Launch,
         "summa_marks" => A::SummaMarks,
         "graphtec_marks" => A::GraphtecMarks,
+        "summa_layers" => A::SummaLayers,
         _ => return None,
     })
 }
@@ -402,6 +403,7 @@ pub(crate) fn item_name(id: &str) -> Option<String> {
         "zoom_height" => "toolbar.zoom_to_height",
         "summa_marks" => "toolbar.summa_marks",
         "graphtec_marks" => "toolbar.graphtec_marks",
+        "summa_layers" => "toolbar.summa_layers",
         _ => return None,
     };
     Some(tr(key).trim_end_matches("···").to_string())
@@ -799,6 +801,19 @@ pub(crate) fn draw_item(app: &mut App, ui: &mut Ui, bar: &str, id: &str) {
             .clicked()
             {
                 app.apply_brand_marks(crate::tracecut_cut::BrandKind::Graphtec);
+            }
+        }
+        "summa_layers" => {
+            if std_button(
+                ui,
+                icons::Action::SummaLayers,
+                &tip("toolbar.summa_layers"),
+                doc,
+                false,
+            )
+            .clicked()
+            {
+                app.apply_summa_layers();
             }
         }
         "zoom_in" | "zoom_out" => {

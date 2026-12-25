@@ -14663,3 +14663,7 @@ toolbar.graphtec_marks = "Graphtec 마크"
 toolbar.graphtec_marks_desc = "Add Graphtec registration marks around the selection."
 
 tracecut.marks_brand_desc = "Which cutter's registration marks: generic, Summa OPOS or Graphtec."
+menu.tools.summa_layers = "Summa 레이어"
+toolbar.summa_layers = "Summa 레이어"
+toolbar.summa_layers_desc = "Organise the selection into GoSign method layers (Print Data / Kiss-cut / Thru-cut) by spot ink."
+tracecut.summa_layers_done = "Selection organised into GoSign layers."

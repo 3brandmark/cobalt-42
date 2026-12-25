@@ -28,6 +28,21 @@ pub const CUT_CONTOUR: &str = "CutContour";
 /// lines show on screen and stand out in a proof.
 pub const CUT_CONTOUR_CMYK: [f32; 4] = [0.0, 1.0, 0.0, 0.0];
 
+/// The spot inks of a Summa GoSign job and the layers its cut data is
+/// separated into (the template's method layers). GoSign reads the
+/// exported PDF by these layer names.
+///
+/// The thru-cut ink, 100 % blue in the template.
+pub const SUMMA_THRU_CUT: &str = "Thru-cut";
+/// The kiss-cut ink, 100 % red in the template.
+pub const SUMMA_KISS_CUT: &str = "Kiss-cut";
+/// The layer the print art sits on.
+pub const SUMMA_PRINT_LAYER: &str = "Print Data";
+/// The process stand-in of the Thru-cut ink: 100 % blue.
+pub const SUMMA_THRU_CUT_CMYK: [f32; 4] = [1.0, 1.0, 0.0, 0.0];
+/// The process stand-in of the Kiss-cut ink: 100 % red.
+pub const SUMMA_KISS_CUT_CMYK: [f32; 4] = [0.0, 1.0, 1.0, 0.0];
+
 /// Plotter Output: the cutter's profile and where the job goes.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -1080,6 +1095,99 @@ impl App {
         self.tracecut_apply_changes(&changes);
     }
 
+    /// The spot ink `name` of the drawing, added when it has none (the
+    /// same ensure-an-ink pattern as [`Self::tracecut_contour_ink`]);
+    /// returns its id.
+    fn summa_ink(&mut self, name: &str, cmyk: [f32; 4]) -> u32 {
+        let inks = self.doc().inks.clone();
+        if let Some(i) = inks.iter().find(|i| i.name == name) {
+            return i.id;
+        }
+        let id = inks.iter().map(|i| i.id).max().unwrap_or(0) + 1;
+        let mut all = inks;
+        all.push(tracedraw_core::document::Ink {
+            id,
+            name: name.into(),
+            cmyk,
+        });
+        self.run(Command::SetInks { inks: all });
+        id
+    }
+
+    /// The layer `name` of the current page, created when it has none;
+    /// returns its id.
+    fn summa_layer(&mut self, name: &str) -> Option<LayerId> {
+        let page = self.page;
+        let lookup = |doc: &tracedraw_core::Document| {
+            doc.page(page)
+                .ok()
+                .and_then(|p| p.layers.iter().find(|l| l.name == name).map(|l| l.id))
+        };
+        if let Some(id) = lookup(self.doc()) {
+            return Some(id);
+        }
+        self.run(Command::AddLayer {
+            page,
+            name: name.into(),
+        });
+        lookup(self.doc())
+    }
+
+    /// The Summa GoSign layers button: organises the selection into the
+    /// method layers of a layered GoSign job — Print Data, Kiss-cut and
+    /// Thru-cut — by the spot ink each cut carries, adding those inks
+    /// when the drawing lacks them. The normal PDF export then becomes
+    /// a job GoSign reads by layer name.
+    pub fn apply_summa_layers(&mut self) {
+        if !self.has_document() || self.selection.is_empty() {
+            self.status = tr("tracecut.select_first");
+            return;
+        }
+        let thru = self.summa_ink(SUMMA_THRU_CUT, SUMMA_THRU_CUT_CMYK);
+        let kiss = self.summa_ink(SUMMA_KISS_CUT, SUMMA_KISS_CUT_CMYK);
+        let mut print_ids = Vec::new();
+        let mut kiss_ids = Vec::new();
+        let mut thru_ids = Vec::new();
+        for id in self.selection.clone() {
+            let Some(sh) = self.doc().find_shape(id) else {
+                continue;
+            };
+            let spot = match &sh.fill {
+                Fill::Solid(Color::Spot { ink, .. }) => Some(*ink),
+                _ => None,
+            };
+            match spot {
+                Some(i) if i == kiss => kiss_ids.push(id),
+                Some(i) if i == thru => thru_ids.push(id),
+                _ => print_ids.push(id),
+            }
+        }
+        let mut moved = 0;
+        if !print_ids.is_empty() {
+            if let Some(l) = self.summa_layer(SUMMA_PRINT_LAYER) {
+                crate::ui::objects_docker::move_to_layer(self, &print_ids, l);
+                moved += print_ids.len();
+            }
+        }
+        if !kiss_ids.is_empty() {
+            if let Some(l) = self.summa_layer(SUMMA_KISS_CUT) {
+                crate::ui::objects_docker::move_to_layer(self, &kiss_ids, l);
+                moved += kiss_ids.len();
+            }
+        }
+        if !thru_ids.is_empty() {
+            if let Some(l) = self.summa_layer(SUMMA_THRU_CUT) {
+                crate::ui::objects_docker::move_to_layer(self, &thru_ids, l);
+                moved += thru_ids.len();
+            }
+        }
+        self.status = if moved == 0 {
+            tr("tracecut.select_first")
+        } else {
+            tr("tracecut.summa_layers_done")
+        };
+    }
+
     /// Apply `c` in one undo step. Returns whether anything changed; the
     /// status line says what.
     pub fn tracecut_apply_changes(&mut self, c: &Changes) -> bool {
@@ -1304,6 +1412,62 @@ mod tests {
 
     fn undo_len(app: &App) -> usize {
         app.engine.history_labels().0.len()
+    }
+
+    #[test]
+    fn summa_layers_put_each_cut_on_its_method_layer() {
+        let mut app = App::headless();
+        // Deterministic ink ids: the button finds these by name.
+        app.engine.run(&Command::SetInks {
+            inks: vec![
+                tracedraw_core::document::Ink {
+                    id: 1,
+                    name: SUMMA_THRU_CUT.into(),
+                    cmyk: SUMMA_THRU_CUT_CMYK,
+                },
+                tracedraw_core::document::Ink {
+                    id: 2,
+                    name: SUMMA_KISS_CUT.into(),
+                    cmyk: SUMMA_KISS_CUT_CMYK,
+                },
+            ],
+        });
+        let thru = rect(&mut app, 0.0, 0.0, 20.0, 20.0);
+        let kiss = rect(&mut app, 30.0, 0.0, 20.0, 20.0);
+        let print = rect(&mut app, 60.0, 0.0, 20.0, 20.0);
+        let spot = |ink: u32, c: f32, m: f32| {
+            Fill::Solid(Color::Spot {
+                ink,
+                tint: 1.0,
+                c,
+                m,
+                y: 0.0,
+                k: 0.0,
+            })
+        };
+        app.engine
+            .run(&Command::SetFill {
+                shapes: vec![thru],
+                fill: spot(1, 1.0, 1.0),
+            });
+        app.engine
+            .run(&Command::SetFill {
+                shapes: vec![kiss],
+                fill: spot(2, 0.0, 1.0),
+            });
+        app.select(vec![thru, kiss, print]);
+        app.apply_summa_layers();
+        let layer_name = |app: &App, id: ShapeId| {
+            let (layer, _) = app.doc().locate(id).expect("located");
+            app.doc()
+                .all_layers()
+                .find(|l| l.id == layer)
+                .map(|l| l.name.clone())
+                .unwrap_or_default()
+        };
+        assert_eq!(layer_name(&app, thru), SUMMA_THRU_CUT);
+        assert_eq!(layer_name(&app, kiss), SUMMA_KISS_CUT);
+        assert_eq!(layer_name(&app, print), SUMMA_PRINT_LAYER);
     }
 
     #[test]
