@@ -1069,6 +1069,17 @@ impl App {
         }
     }
 
+    /// One-click registration marks for a brand (the Summa/Graphtec
+    /// toolbar buttons): that machine's preset around the selection,
+    /// applied in one undo step.
+    pub fn apply_brand_marks(&mut self, brand: BrandKind) {
+        let changes = self.tracecut_marks(&MarksSettings {
+            brand,
+            ..Default::default()
+        });
+        self.tracecut_apply_changes(&changes);
+    }
+
     /// Apply `c` in one undo step. Returns whether anything changed; the
     /// status line says what.
     pub fn tracecut_apply_changes(&mut self, c: &Changes) -> bool {

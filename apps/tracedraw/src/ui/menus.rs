@@ -528,6 +528,8 @@ pub const TRACEDRAW_ONLY: &[&str] = &[
     "menu.tools.workflow",
     "menu.tools.sizes_areas",
     "menu.tools.tracecut",
+    "menu.tools.summa_marks",
+    "menu.tools.graphtec_marks",
     "menu.tools.time_tracker",
     "menu.tools.plugins",
     "menu.tools.plugin_manager",
@@ -6719,6 +6721,12 @@ fn tools_menu(app: &mut App, ui: &mut Ui) {
     }
     if crate::ui::tracecut::shown(app) && item(ui, "menu.tools.tracecut", "", true) {
         app.open_tracecut();
+    }
+    if item(ui, "menu.tools.summa_marks", "", app.has_document()) {
+        app.apply_brand_marks(crate::tracecut_cut::BrandKind::SummaOpos);
+    }
+    if item(ui, "menu.tools.graphtec_marks", "", app.has_document()) {
+        app.apply_brand_marks(crate::tracecut_cut::BrandKind::Graphtec);
     }
     // The image editor on the selected picture (as a double click on it).
     let picture = app.selected_bitmap();

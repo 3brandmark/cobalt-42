@@ -764,6 +764,10 @@ pub enum Action {
     /// (save to it as a commit).
     GitPull,
     GitPush,
+    /// Summa OPOS registration marks: a centre cross with corner ticks.
+    SummaMarks,
+    /// Graphtec registration marks: four corner squares.
+    GraphtecMarks,
 }
 
 /// The green of the plus on New and New from Template.
@@ -1221,6 +1225,32 @@ pub fn draw_action(painter: &Painter, r: Rect, a: Action, color: Color32) {
                 ],
                 s,
             ));
+        }
+        Action::SummaMarks => {
+            // OPOS: a centre cross with a corner tick at each corner.
+            let c = p(r, 8.0, 8.0);
+            painter.line_segment([c - Vec2::new(3.0 * k, 0.0), c - Vec2::new(1.0 * k, 0.0)], s);
+            painter.line_segment([c + Vec2::new(1.0 * k, 0.0), c + Vec2::new(3.0 * k, 0.0)], s);
+            painter.line_segment([c - Vec2::new(0.0, 3.0 * k), c - Vec2::new(0.0, 1.0 * k)], s);
+            painter.line_segment([c + Vec2::new(0.0, 1.0 * k), c + Vec2::new(0.0, 3.0 * k)], s);
+            for (cx, cy) in [(2.0, 2.0), (14.0, 2.0), (2.0, 14.0), (14.0, 14.0)] {
+                let sx = if cx < 8.0 { 1.0 } else { -1.0 };
+                let sy = if cy < 8.0 { 1.0 } else { -1.0 };
+                let q = p(r, cx, cy);
+                painter.line_segment([q, q + Vec2::new(2.0 * k * sx, 0.0)], thin);
+                painter.line_segment([q, q + Vec2::new(0.0, 2.0 * k * sy)], thin);
+            }
+        }
+        Action::GraphtecMarks => {
+            // Four corner squares: the Graphtec marks.
+            for (x0, y0) in [(1.8, 1.8), (10.6, 1.8), (1.8, 10.6), (10.6, 10.6)] {
+                painter.rect_stroke(
+                    Rect::from_min_max(p(r, x0, y0), p(r, x0 + 3.6, y0 + 3.6)),
+                    0.0,
+                    s,
+                    epaint::StrokeKind::Middle,
+                );
+            }
         }
         Action::Delete => {
             // A waste bin: the lid with its handle, the tapered body and

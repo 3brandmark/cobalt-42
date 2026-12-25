@@ -31,7 +31,7 @@ pub const SEP: &str = "sep";
 /// Prefix of a toolbox tool's button: "tool:" and the tool's id.
 pub const TOOL: &str = "tool:";
 
-const STANDARD: [&str; 35] = [
+const STANDARD: [&str; 37] = [
     "new",
     "open",
     "save",
@@ -67,6 +67,8 @@ const STANDARD: [&str; 35] = [
     "launch",
     SEP,
     "ai",
+    "summa_marks",
+    "graphtec_marks",
 ];
 
 const ZOOM: [&str; 10] = [
@@ -160,6 +162,8 @@ pub fn menu_command(id: &str) -> Option<&'static str> {
         "zoom_width" => "menu.view.zoom_to_page_width",
         "zoom_height" => "menu.view.zoom_to_page_height",
         "ai" => "menu.tools.ai_generate",
+        "summa_marks" => "menu.tools.summa_marks",
+        "graphtec_marks" => "menu.tools.graphtec_marks",
         _ => return None,
     })
 }
