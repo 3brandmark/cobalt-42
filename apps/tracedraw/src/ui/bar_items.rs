@@ -67,9 +67,9 @@ const STANDARD: [&str; 38] = [
     "launch",
     SEP,
     "ai",
+    "summa_layers",
     "summa_marks",
     "graphtec_marks",
-    "summa_layers",
 ];
 
 const ZOOM: [&str; 10] = [
