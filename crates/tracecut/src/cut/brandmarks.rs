@@ -151,9 +151,9 @@ pub fn graphtec_marks(area: Rect, spec: &GraphtecSpec) -> Vec<BezPath> {
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(default)]
 pub struct SummaOposSpec {
-    /// Side of each black square marker.
+    /// Side of each black square marker (3 mm standard).
     pub marker: f64,
-    /// Distance along the bottom row, corner to corner.
+    /// Maximum spacing between markers along a border column (400 mm).
     pub x_distance: f64,
     /// Distance along the left row, corner to corner.
     pub y_distance: f64,
@@ -163,6 +163,8 @@ pub struct SummaOposSpec {
     pub segments: bool,
     /// Distance of the extra markers.
     pub segment_step: f64,
+    /// The OPOS-XY2 variant: also lay an XY bar along the TOP border.
+    pub xy2: bool,
 }
 
 impl Default for SummaOposSpec {
@@ -174,6 +176,7 @@ impl Default for SummaOposSpec {
             margin: 10.0,
             segments: false,
             segment_step: 250.0,
+            xy2: false,
         }
     }
 }
@@ -194,14 +197,24 @@ impl SummaOposSpec {
             ..SummaOposSpec::default()
         }
     }
+    /// The OPOS-XY2 variant: bars along the bottom AND top borders.
+    pub fn xy2() -> Self {
+        SummaOposSpec {
+            xy2: true,
+            ..SummaOposSpec::default()
+        }
+    }
 }
 
-/// The most markers on one OPOS row (the cutter's limit).
+/// The most markers on one OPOS border column (the cutter's limit).
 pub const MAX_OPOS_PER_ROW: usize = 54;
 
-/// Summa OPOS registration marks for the page box `area`: the origin
-/// marker at the bottom left, a row along the bottom edge and a row
-/// along the left edge, all filled squares.
+/// Summa OPOS registration marks for the page box `area`, matching the
+/// real Summa GoSign plugin: a column of black squares down the LEFT and
+/// RIGHT borders (spacing never over `spec.x_distance`), plus a
+/// horizontal XY sensor bar just below the bottom border — and, for the
+/// XY2 variant, a second bar just above the top border. Margins follow
+/// the plugin: 4x the marker side left/right, 1x top/bottom.
 pub fn summa_opos_marks(area: Rect, spec: &SummaOposSpec) -> Vec<BezPath> {
     let mut out = Vec::new();
     if !finite_rect(area) {
@@ -209,46 +222,47 @@ pub fn summa_opos_marks(area: Rect, spec: &SummaOposSpec) -> Vec<BezPath> {
     }
     let r = area.abs();
     let size = fin(spec.marker, 0.0);
-    let dx = fin(spec.x_distance, 0.0);
-    let dy = fin(spec.y_distance, 0.0);
-    let m = fin(spec.margin, 0.0).max(0.0);
-    if size <= 0.0 || (dx <= 0.0 && dy <= 0.0) {
+    if size <= 0.0 {
         return out;
     }
-    let square = |c: Point| rect_path(Rect::new(c.x, c.y, c.x + size, c.y + size));
-    // Origin marker: its lower-left corner sits at the margin point.
-    let origin = Point::new(r.x0 + m, r.y0 + m);
-    out.push(square(origin));
-    // Bottom row along the X axis (the origin already sits at i = 0).
-    let span_x = (r.x1 - r.x0 - 2.0 * m).max(0.0);
-    if dx > 0.0 {
-        let n = ((span_x / dx).floor() as usize).min(MAX_OPOS_PER_ROW - 1);
-        for i in 1..=n {
-            out.push(square(Point::new(origin.x + i as f64 * dx, origin.y)));
-        }
-        if spec.segments && spec.segment_step > 0.0 && span_x > 600.0 {
-            let extra = ((span_x / fin(spec.segment_step, 0.0)).floor() as usize)
-                .min(MAX_OPOS_PER_ROW - 1);
-            for i in 1..extra {
-                let x = origin.x + span_x * i as f64 / (extra + 1) as f64;
-                out.push(square(Point::new(x, origin.y)));
-            }
-        }
+    let dist = fin(spec.x_distance, 0.0).max(1.0);
+    let margin_lr = size * 4.0;
+    let margin_tb = size;
+    // Border lines the marks sit on (just outside the page box).
+    let left = r.x0 - margin_lr - size;
+    let right = r.x1 + margin_lr + size;
+    let bottom = r.y0 - margin_tb;
+    let top = r.y1 + 2.0 * margin_tb;
+    let square = |cx: f64, cy: f64| rect_path(Rect::new(cx, cy, cx + size, cy + size));
+    // Spacing: halve the span until it fits under `dist` (the plugin's
+    // own loop), then walk the two border columns.
+    let span = (top - bottom).abs();
+    let mut spacing = span;
+    let mut rows = 0usize;
+    while spacing > dist {
+        spacing /= 2.0;
+        rows = rows * 2 + 1;
     }
-    // Left row along the Y axis (the origin already sits at i = 0).
-    let span_y = (r.y1 - r.y0 - 2.0 * m).max(0.0);
-    if dy > 0.0 {
-        let n = ((span_y / dy).floor() as usize).min(MAX_OPOS_PER_ROW - 1);
-        for i in 1..=n {
-            out.push(square(Point::new(origin.x, origin.y + i as f64 * dy)));
+    rows += 2;
+    rows = rows.min(MAX_OPOS_PER_ROW);
+    for i in 0..rows {
+        let y = bottom + spacing * i as f64;
+        if y > top + 0.5 {
+            break;
         }
-        if spec.segments && spec.segment_step > 0.0 && span_y > 600.0 {
-            let extra = ((span_y / fin(spec.segment_step, 0.0)).floor() as usize)
-                .min(MAX_OPOS_PER_ROW - 1);
-            for i in 1..extra {
-                let y = origin.y + span_y * i as f64 / (extra + 1) as f64;
-                out.push(square(Point::new(origin.x, y)));
-            }
+        out.push(square(left, y));
+        out.push(square(right, y));
+    }
+    // The XY sensor bar: inset 10 mm + a marker from each border column,
+    // 3 mm tall, sitting just below the bottom border (above the top for
+    // the XY2 variant).
+    let bar_x0 = left + 10.0 + size;
+    let bar_x1 = right - 10.0 - size;
+    if bar_x1 > bar_x0 {
+        let bar_h = 3.0;
+        out.push(rect_path(Rect::new(bar_x0, bottom - bar_h, bar_x1, bottom)));
+        if spec.xy2 {
+            out.push(rect_path(Rect::new(bar_x0, top, bar_x1, top + bar_h)));
         }
     }
     out
@@ -264,44 +278,33 @@ mod tests {
     }
 
     #[test]
-    fn opos_origin_bottom_row_and_left_row() {
+    fn opos_border_columns_and_bottom_bar() {
         let spec = SummaOposSpec::default();
-        // A4 at 400 mm spacing: only the origin fits (rows need 400 mm).
+        // A4 (297x210): border span 219 mm < 400, so one row of squares
+        // at the top and bottom of each side = 4 squares + the XY bar.
         let marks = summa_opos_marks(page(), &spec);
-        assert_eq!(marks.len(), 1);
-        // A 1000 x 800 page: origin + 2 along the bottom (980/400) +
-        // 1 along the left (780/400).
-        let big = Rect::new(0.0, 0.0, 1000.0, 800.0);
-        let marks = summa_opos_marks(big, &spec);
-        assert_eq!(marks.len(), 4);
+        assert_eq!(marks.len(), 5);
+        // The XY2 variant adds the top bar.
+        let marks2 = summa_opos_marks(page(), &SummaOposSpec::xy2());
+        assert_eq!(marks2.len(), 6);
     }
 
     #[test]
     fn opos_respects_the_cutter_row_limit() {
         let spec = SummaOposSpec {
             x_distance: 30.0,
-            y_distance: 30.0,
             ..SummaOposSpec::default()
         };
         let marks = summa_opos_marks(page(), &spec);
-        // Each row capped at MAX_OPOS_PER_ROW including the origin.
-        assert!(marks.len() <= 2 * MAX_OPOS_PER_ROW);
+        // Two border columns capped at MAX_OPOS_PER_ROW, plus the bar.
+        assert!(marks.len() <= 2 * MAX_OPOS_PER_ROW + 1);
     }
 
     #[test]
-    fn opos_segments_only_on_long_jobs() {
-        let base = SummaOposSpec::default();
-        let short = summa_opos_marks(page(), &base);
-        let long_spec = SummaOposSpec {
-            segments: true,
-            ..base
-        };
-        let short_segs = summa_opos_marks(page(), &long_spec);
-        assert_eq!(short.len(), short_segs.len());
-        let big = Rect::new(0.0, 0.0, 2000.0, 2000.0);
-        let plain = summa_opos_marks(big, &base);
-        let segs = summa_opos_marks(big, &long_spec);
-        assert!(segs.len() > plain.len());
+    fn opos_xy2_variant_adds_a_bar() {
+        let base = summa_opos_marks(page(), &SummaOposSpec::default());
+        let xy2 = summa_opos_marks(page(), &SummaOposSpec::xy2());
+        assert_eq!(xy2.len(), base.len() + 1);
     }
 
     #[test]
