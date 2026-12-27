@@ -1,16 +1,15 @@
 //! Brand-specific registration marks for print and cut: Summa OPOS and
 //! Graphtec. Lengths in millimetres, like the rest of the crate.
 //!
-//! Summa OPOS (official OPOS manual): black filled squares, no outline.
-//! One Origin marker below and to the left of all contours; a row of
-//! markers along the bottom edge at `x_distance` (lower-left corner to
-//! lower-left corner, 30 to 1300 mm, 400 mm recommended) and a row along
-//! the left edge at `y_distance` (30 to 1600 mm). Marker side 1.2 to
-//! 10 mm (3 mm standard, 2 mm for the OPOS-CAM table, 5 mm marks on the
-//! F-series tables with a 10 mm offset). 2 to 54 markers per row. A
-//! white margin of 3 to 4 times the marker size must stay clear around
-//! every marker. Long jobs can carry extra segment marks between the
-//! first and last marker of a row.
+//! Summa OPOS, per the real Summa GoSign plugin (verified from the
+//! installer's Inkscape scripts): OPOS-XY lays a column of 3 mm black
+//! squares down the LEFT and RIGHT borders (spacing never over 400 mm,
+//! halved to fit) plus a 3 mm XY sensor bar below the bottom border
+//! (10 mm side margins); the XY2 variant adds a second bar above the
+//! top. OPOS-CAM instead lays 5 mm black CIRCLES centred on all four
+//! borders (same halving spacing) plus an origin triangle and reference
+//! line below the bottom-left. Margins: XY 4x the marker side left and
+//! right, 1x top and bottom; CAM 2x the marker size on every side.
 //!
 //! Graphtec (CM5 Registration Marks dialog): L-shaped brackets at the
 //! page corners, arm `length` long and `thickness` wide, `margin` in
@@ -24,7 +23,7 @@
 //! finds them, the same contract as [`super::marks`].
 
 use super::{fin, finite_rect, polygon_path, rect_path};
-use tracedraw_core::geometry::{BezPath, Point, Rect};
+use tracedraw_core::geometry::{BezPath, Circle, Point, Rect, Shape as _};
 
 /// Which Graphtec mark style: how many corners carry a bracket.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -182,21 +181,6 @@ impl Default for SummaOposSpec {
 }
 
 impl SummaOposSpec {
-    /// The OPOS-CAM table variant: 2 mm markers.
-    pub fn cam() -> Self {
-        SummaOposSpec {
-            marker: 2.0,
-            ..SummaOposSpec::default()
-        }
-    }
-    /// The F-series table variant: 5 mm markers, 10 mm offset.
-    pub fn table() -> Self {
-        SummaOposSpec {
-            marker: 5.0,
-            margin: 10.0,
-            ..SummaOposSpec::default()
-        }
-    }
     /// The OPOS-XY2 variant: bars along the bottom AND top borders.
     pub fn xy2() -> Self {
         SummaOposSpec {
@@ -228,9 +212,12 @@ pub fn summa_opos_marks(area: Rect, spec: &SummaOposSpec) -> Vec<BezPath> {
     let dist = fin(spec.x_distance, 0.0).max(1.0);
     let margin_lr = size * 4.0;
     let margin_tb = size;
-    // Border lines the marks sit on (just outside the page box).
+    // Border lines the marks sit on (just outside the page box). The
+    // plugin anchors each square's INNER edge to its border line: the
+    // left column grows leftwards from `left`, the right column right-
+    // wards from `right` (a square spans [border, border + size]).
     let left = r.x0 - margin_lr - size;
-    let right = r.x1 + margin_lr + size;
+    let right = r.x1 + margin_lr;
     let bottom = r.y0 - margin_tb;
     let top = r.y1 + 2.0 * margin_tb;
     let square = |cx: f64, cy: f64| rect_path(Rect::new(cx, cy, cx + size, cy + size));
@@ -265,6 +252,71 @@ pub fn summa_opos_marks(area: Rect, spec: &SummaOposSpec) -> Vec<BezPath> {
             out.push(rect_path(Rect::new(bar_x0, top, bar_x1, top + bar_h)));
         }
     }
+    out
+}
+
+/// Summa OPOS-CAM registration marks for the page box `area`, per the
+/// real plugin: 5 mm black circles CENTRED on all four borders (spacing
+/// never over 400 mm, halved to fit; corners come from the vertical
+/// columns, the horizontal rows fill in between), plus an origin
+/// triangle and a 1 mm reference line below the bottom-left. The margin
+/// from the job box to each border line is 2x the marker size.
+pub fn summa_cam_marks(area: Rect) -> Vec<BezPath> {
+    let mut out = Vec::new();
+    if !finite_rect(area) {
+        return out;
+    }
+    let r = area.abs();
+    const SIZE: f64 = 5.0;
+    const MARGIN: f64 = 2.0 * SIZE;
+    const DIST: f64 = 400.0;
+    let off = MARGIN + SIZE / 2.0;
+    let left = r.x0 - off;
+    let right = r.x1 + off;
+    let bot = r.y0 - off;
+    let top = r.y1 + off;
+    let disc = |cx: f64, cy: f64| Circle::new(Point::new(cx, cy), SIZE / 2.0).to_path(0.01);
+    // Vertical columns down the left and right borders.
+    let mut spacing = (top - bot).abs();
+    let mut rows = 0usize;
+    while spacing > DIST {
+        spacing /= 2.0;
+        rows = rows * 2 + 1;
+    }
+    rows += 2;
+    rows = rows.min(MAX_OPOS_PER_ROW);
+    for i in 0..rows {
+        let y = bot + spacing * i as f64;
+        if y > top + 0.5 {
+            break;
+        }
+        out.push(disc(left, y));
+        out.push(disc(right, y));
+    }
+    // Horizontal rows along the bottom and top, between the corners.
+    let mut hspacing = (right - left).abs();
+    let mut cols = 0usize;
+    while hspacing > DIST {
+        hspacing /= 2.0;
+        cols = cols * 2 + 1;
+    }
+    cols += 1;
+    for i in 1..cols {
+        let x = left + hspacing * i as f64;
+        out.push(disc(x, bot));
+        out.push(disc(x, top));
+    }
+    // Origin triangle (apex left) and reference line below the job.
+    let lm = left + MARGIN + SIZE;
+    let bm = r.y0 - (2.0 * SIZE + 2.0);
+    out.push(polygon_path(&[
+        Point::new(lm - 2.0, bm),
+        Point::new(lm + 2.0, bm - 2.0),
+        Point::new(lm + 2.0, bm + 2.0),
+    ]));
+    let lx0 = (lm + 1.0).min(left + hspacing / 2.0);
+    let lx1 = (lm + 1.0).max(left + hspacing / 2.0);
+    out.push(rect_path(Rect::new(lx0, bm - 0.5, lx1, bm + 0.5)));
     out
 }
 
@@ -305,6 +357,31 @@ mod tests {
         let base = summa_opos_marks(page(), &SummaOposSpec::default());
         let xy2 = summa_opos_marks(page(), &SummaOposSpec::xy2());
         assert_eq!(xy2.len(), base.len() + 1);
+    }
+
+    #[test]
+    fn cam_circles_on_all_four_borders_plus_origin() {
+        let marks = summa_cam_marks(page());
+        // A4: border span 235 mm < 400, so 2 rows x 2 columns = 4
+        // circles; the horizontal span 322 mm adds no in-between ones;
+        // plus the origin triangle and the reference line = 6.
+        assert_eq!(marks.len(), 6);
+    }
+
+    #[test]
+    fn cam_fills_a_large_table() {
+        let big = Rect::new(0.0, 0.0, 1600.0, 1200.0);
+        let marks = summa_cam_marks(big);
+        // Vertical 1225 -> 306.25 spacing, 5 rows x 2 = 10 circles.
+        // Horizontal 1625 -> 203.125 spacing, 7 inner x 2 edges = 14.
+        // Plus triangle and line = 26.
+        assert_eq!(marks.len(), 26);
+    }
+
+    #[test]
+    fn cam_rejects_garbage() {
+        let bad = Rect::new(f64::NAN, 0.0, 1.0, 1.0);
+        assert!(summa_cam_marks(bad).is_empty());
     }
 
     #[test]
