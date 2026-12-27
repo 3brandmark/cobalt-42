@@ -38,6 +38,10 @@ pub const SUMMA_THRU_CUT: &str = "Thru-cut";
 pub const SUMMA_KISS_CUT: &str = "Kiss-cut";
 /// The layer the print art sits on.
 pub const SUMMA_PRINT_LAYER: &str = "Print Data";
+/// The template's drawing layer, between Print Data and Kiss-cut.
+pub const SUMMA_DRAW_LAYER: &str = "Draw";
+/// The template's crease layer, the top method layer.
+pub const SUMMA_CREASE_LAYER: &str = "Crease";
 /// The process stand-in of the Thru-cut ink: 100 % blue.
 pub const SUMMA_THRU_CUT_CMYK: [f32; 4] = [1.0, 1.0, 0.0, 0.0];
 /// The process stand-in of the Kiss-cut ink: 100 % red.
@@ -1133,14 +1137,31 @@ impl App {
         lookup(self.doc())
     }
 
-    /// The Summa GoSign layers button: organises the selection into the
-    /// method layers of a layered GoSign job — Print Data, Kiss-cut and
-    /// Thru-cut — by the spot ink each cut carries, adding those inks
-    /// when the drawing lacks them. The normal PDF export then becomes
-    /// a job GoSign reads by layer name.
+    /// The Summa GoSign layers button: guarantees the five method
+    /// layers of the real GoSign template (Print Data, Draw, Kiss-cut,
+    /// Thru-cut, Crease) exist in the CURRENT document — Abe, Dec 27:
+    /// added to the open file, no new file — then, when there is a
+    /// selection, organises it into the method layers by the spot ink
+    /// each cut carries, adding those inks when the drawing lacks them.
+    /// The normal PDF export then becomes a job GoSign reads by layer
+    /// name.
     pub fn apply_summa_layers(&mut self) {
-        if !self.has_document() || self.selection.is_empty() {
+        if !self.has_document() {
             self.status = tr("tracecut.select_first");
+            return;
+        }
+        // The five method layers, bottom to top (the template's order).
+        for name in [
+            SUMMA_PRINT_LAYER,
+            SUMMA_DRAW_LAYER,
+            SUMMA_KISS_CUT,
+            SUMMA_THRU_CUT,
+            SUMMA_CREASE_LAYER,
+        ] {
+            let _ = self.summa_layer(name);
+        }
+        if self.selection.is_empty() {
+            self.status = tr("tracecut.summa_layers_done");
             return;
         }
         let thru = self.summa_ink(SUMMA_THRU_CUT, SUMMA_THRU_CUT_CMYK);
@@ -1468,6 +1489,43 @@ mod tests {
         assert_eq!(layer_name(&app, thru), SUMMA_THRU_CUT);
         assert_eq!(layer_name(&app, kiss), SUMMA_KISS_CUT);
         assert_eq!(layer_name(&app, print), SUMMA_PRINT_LAYER);
+        // The button also lays down the template's five method layers.
+        let names: Vec<String> = app
+            .doc()
+            .all_layers()
+            .map(|l| l.name.clone())
+            .collect();
+        for want in [
+            SUMMA_PRINT_LAYER,
+            SUMMA_DRAW_LAYER,
+            SUMMA_KISS_CUT,
+            SUMMA_THRU_CUT,
+            SUMMA_CREASE_LAYER,
+        ] {
+            assert!(names.iter().any(|n| n == want), "missing layer {want}");
+        }
+    }
+
+    #[test]
+    fn summa_layers_button_works_without_a_selection() {
+        let mut app = App::headless();
+        // Abe, Dec 27: the button adds the five method layers to the
+        // current document even with nothing selected.
+        app.apply_summa_layers();
+        let names: Vec<String> = app
+            .doc()
+            .all_layers()
+            .map(|l| l.name.clone())
+            .collect();
+        for want in [
+            SUMMA_PRINT_LAYER,
+            SUMMA_DRAW_LAYER,
+            SUMMA_KISS_CUT,
+            SUMMA_THRU_CUT,
+            SUMMA_CREASE_LAYER,
+        ] {
+            assert!(names.iter().any(|n| n == want), "missing layer {want}");
+        }
     }
 
     #[test]
