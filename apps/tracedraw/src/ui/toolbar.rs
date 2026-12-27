@@ -74,16 +74,31 @@ pub(crate) fn std_button(
     );
     std_frame(ui, rect, enabled && resp.hovered(), pressed);
     let resp = resp.on_hover_ui(|ui| rich_tip(ui, tip));
-    icons::draw_action(
-        ui.painter(),
-        egui::Rect::from_center_size(rect.center(), Vec2::splat(std_icon())),
-        action,
-        if enabled {
-            Tokens::icon()
-        } else {
-            Tokens::icon_off()
-        },
-    );
+    let icon_rect = egui::Rect::from_center_size(rect.center(), Vec2::splat(std_icon()));
+    // The real Summa plugin art when the action has one; the drawn
+    // icon otherwise.
+    match icons::summa_icon_texture(ui.ctx(), action) {
+        Some(tex) => {
+            let tint = if enabled {
+                egui::Color32::WHITE
+            } else {
+                Tokens::icon_off()
+            };
+            ui.painter().image(
+                tex.id(),
+                icon_rect,
+                egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
+                tint,
+            );
+        }
+        None => icons::draw_action(ui.painter(), icon_rect, action, {
+            if enabled {
+                Tokens::icon()
+            } else {
+                Tokens::icon_off()
+            }
+        }),
+    }
     resp
 }
 

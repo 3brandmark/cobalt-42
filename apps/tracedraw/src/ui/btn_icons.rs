@@ -983,6 +983,23 @@ fn paint(ui: &Ui, r: Rect, key: &str, enabled: bool) {
     if !ui.is_rect_visible(r) {
         return;
     }
+    // The real Summa plugin art when the button's action has one.
+    if let Some(a) = crate::ui::toolbar::item_action(key) {
+        if let Some(tex) = crate::ui::icons::summa_icon_texture(ui.ctx(), a) {
+            let tint = if enabled {
+                egui::Color32::WHITE
+            } else {
+                crate::ui::propbar::icon_color(false)
+            };
+            ui.painter().image(
+                tex.id(),
+                r,
+                egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
+                tint,
+            );
+            return;
+        }
+    }
     let color = crate::ui::propbar::icon_color(enabled);
     draw(ui.painter(), r, key, color);
 }

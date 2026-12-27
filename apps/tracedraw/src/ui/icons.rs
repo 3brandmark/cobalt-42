@@ -800,6 +800,33 @@ fn plus_badge(painter: &Painter, c: Pos2, k: f32, enabled: bool, color: Color32)
     painter.line_segment([c - Vec2::new(0.0, h), c + Vec2::new(0.0, h)], w);
 }
 
+/// The real Summa plugin icon of an action, loaded once per context
+/// (the installer's own toolbar art, not a redraw): the marks button
+/// carries the plugin's OPOS-marks icon, the layers button the
+/// template-layers icon. Actions without one return `None` and keep
+/// their drawn icon.
+pub fn summa_icon_texture(ctx: &egui::Context, a: Action) -> Option<egui::TextureHandle> {
+    let bytes: &[u8] = match a {
+        Action::SummaMarks => include_bytes!("../assets/summa/marks.png"),
+        Action::SummaLayers => include_bytes!("../assets/summa/layers.png"),
+        _ => return None,
+    };
+    let key = match a {
+        Action::SummaMarks => "marks",
+        _ => "layers",
+    };
+    let id = egui::Id::new(("summa_icon_tex", key));
+    if let Some(t) = ctx.data(|d| d.get_temp::<egui::TextureHandle>(id)) {
+        return Some(t);
+    }
+    let img = image::load_from_memory(bytes).ok()?.to_rgba8();
+    let (w, h) = (img.width() as usize, img.height() as usize);
+    let ci = egui::ColorImage::from_rgba_unmultiplied([w, h], img.as_raw());
+    let tex = ctx.load_texture(format!("summa_icon_{a:?}"), ci, egui::TextureOptions::LINEAR);
+    ctx.data_mut(|d| d.insert_temp(id, tex.clone()));
+    Some(tex)
+}
+
 pub fn draw_action(painter: &Painter, r: Rect, a: Action, color: Color32) {
     let k = r.width() / 16.0;
     let s = Stroke::new(1.25 * k, color);
