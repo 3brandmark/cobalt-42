@@ -31,7 +31,7 @@ pub const SEP: &str = "sep";
 /// Prefix of a toolbox tool's button: "tool:" and the tool's id.
 pub const TOOL: &str = "tool:";
 
-const STANDARD: [&str; 41] = [
+const STANDARD: [&str; 40] = [
     "new",
     "open",
     "save",
@@ -72,7 +72,6 @@ const STANDARD: [&str; 41] = [
     "summa_marks_xy2",
     "send_gosign",
     "summa_pdf",
-    "graphtec_marks",
 ];
 
 const ZOOM: [&str; 10] = [

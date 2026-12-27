@@ -4021,8 +4021,23 @@ impl Default for Settings {
             docker_tabs_icons_only: false,
             grid_presets: Vec::new(),
             theme: String::new(),
-            bars: crate::ui::bars::BarLayout::default(),
-            bar_items: Default::default(),
+            bars: {
+                let mut bars = crate::ui::bars::BarLayout::default();
+                // The Graphtec marks button gets its own toolbar, kept
+                // separate from the Summa GoSign buttons (Abe, Dec 27).
+                bars.add_custom("Graphtec");
+                bars
+            },
+            bar_items: {
+                // Slot 0 is the fresh layout's first free custom slot:
+                // the Graphtec toolbar's one button.
+                let mut m = std::collections::BTreeMap::new();
+                m.insert(
+                    "custom1".to_string(),
+                    vec!["graphtec_marks".to_string()],
+                );
+                m
+            },
             context_menus: ContextMenuPreferences::default(),
             context_macros: Vec::new(),
             window_maximized: true,
