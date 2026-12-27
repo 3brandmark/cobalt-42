@@ -220,6 +220,8 @@ pub enum BrandKind {
     Generic,
     /// Summa OPOS markers (black squares in two rows).
     SummaOpos,
+    /// Summa OPOS XY2 markers: the XY marks plus a top sensor bar.
+    SummaOposXy2,
     /// Graphtec brackets (L shapes at the corners).
     Graphtec,
 }
@@ -1062,6 +1064,15 @@ impl App {
                 BrandKind::SummaOpos => {
                     tracedraw_tracecut::cut::brandmarks::summa_opos_marks(a, &s.opos)
                 }
+                BrandKind::SummaOposXy2 => {
+                    tracedraw_tracecut::cut::brandmarks::summa_opos_marks(
+                        a,
+                        &tracedraw_tracecut::cut::brandmarks::SummaOposSpec {
+                            xy2: true,
+                            ..s.opos
+                        },
+                    )
+                }
                 BrandKind::Graphtec => {
                     tracedraw_tracecut::cut::brandmarks::graphtec_marks(a, &s.graphtec)
                 }
@@ -1207,6 +1218,70 @@ impl App {
         } else {
             tr("tracecut.summa_layers_done")
         };
+    }
+
+    /// The Send to GoSign button: the real plugin's Direct-mode
+    /// handoff, ported from its Inkscape script — the page as SVG into
+    /// `Documents\Summa GoSign\Direct mode\import.svg`, then GoSign
+    /// launched on it (its install dir from the registry). Windows
+    /// only; elsewhere the status says so.
+    pub fn send_to_gosign(&mut self) {
+        #[cfg(windows)]
+        {
+            self.status = self.send_to_gosign_windows();
+        }
+        #[cfg(not(windows))]
+        {
+            self.status = tr("tracecut.gosign_needs_windows");
+        }
+    }
+
+    #[cfg(windows)]
+    fn send_to_gosign_windows(&mut self) -> String {
+        let query = |hive: &str| {
+            std::process::Command::new("reg")
+                .args(["query", hive, "/v", "InstallDir"])
+                .output()
+                .ok()
+                .filter(|o| o.status.success())
+                .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+        };
+        let Some(out) = query("HKLM\\SOFTWARE\\Summa\\GoSign")
+            .or_else(|| query("HKLM\\SOFTWARE\\Wow6432Node\\Summa\\GoSign"))
+        else {
+            return tr("tracecut.gosign_not_installed");
+        };
+        let dir = out
+            .lines()
+            .find_map(|l| l.split_once("REG_SZ").map(|(_, v)| v.trim().to_string()))
+            .unwrap_or_default();
+        let exe = std::path::Path::new(&dir).join("SummaGoSign.exe");
+        let Some(profile) = std::env::var_os("USERPROFILE") else {
+            return tr("tracecut.gosign_not_installed");
+        };
+        if !exe.exists() {
+            return tr("tracecut.gosign_not_installed");
+        }
+        let direct = std::path::Path::new(&profile)
+            .join("Documents")
+            .join("Summa GoSign")
+            .join("Direct mode");
+        if std::fs::create_dir_all(&direct).is_err() {
+            return tr("tracecut.gosign_failed");
+        }
+        let svg = tracedraw_io::svg::page_to_svg(self.doc(), 0);
+        let file = direct.join("import.svg");
+        if std::fs::write(&file, svg).is_err() {
+            return tr("tracecut.gosign_failed");
+        }
+        match std::process::Command::new(&exe)
+            .args(["as_filetype_svg", "with_direct_mode"])
+            .arg(&file)
+            .spawn()
+        {
+            Ok(_) => tr("tracecut.gosign_sent"),
+            Err(_) => tr("tracecut.gosign_failed"),
+        }
     }
 
     /// Apply `c` in one undo step. Returns whether anything changed; the

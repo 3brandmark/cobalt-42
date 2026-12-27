@@ -766,10 +766,16 @@ pub enum Action {
     GitPush,
     /// Summa OPOS registration marks: a centre cross with corner ticks.
     SummaMarks,
+    /// The OPOS-XY2 variant: the XY marks plus a second sensor bar.
+    SummaMarksXy2,
     /// Graphtec registration marks: four corner squares.
     GraphtecMarks,
     /// Summa GoSign layers: three stacked sheets.
     SummaLayers,
+    /// Send the job to Summa GoSign (the Windows Direct-mode handoff).
+    SendToGoSign,
+    /// Publish the layered job to PDF for GoSign.
+    SummaPdf,
 }
 
 /// The green of the plus on New and New from Template.
@@ -807,12 +813,18 @@ fn plus_badge(painter: &Painter, c: Pos2, k: f32, enabled: bool, color: Color32)
 /// their drawn icon.
 pub fn summa_icon_texture(ctx: &egui::Context, a: Action) -> Option<egui::TextureHandle> {
     let bytes: &[u8] = match a {
-        Action::SummaMarks => include_bytes!("../assets/summa/marks.png"),
+        Action::SummaMarks => include_bytes!("../assets/summa/opos.png"),
+        Action::SummaMarksXy2 => include_bytes!("../assets/summa/opos2.png"),
         Action::SummaLayers => include_bytes!("../assets/summa/layers.png"),
+        Action::SendToGoSign => include_bytes!("../assets/summa/gosign.png"),
+        Action::SummaPdf => include_bytes!("../assets/summa/pdf.png"),
         _ => return None,
     };
     let key = match a {
         Action::SummaMarks => "marks",
+        Action::SummaMarksXy2 => "marks_xy2",
+        Action::SendToGoSign => "gosign",
+        Action::SummaPdf => "pdf",
         _ => "layers",
     };
     let id = egui::Id::new(("summa_icon_tex", key));
@@ -1349,6 +1361,36 @@ pub fn draw_action(painter: &Painter, r: Rect, a: Action, color: Color32) {
             for (y, x1) in [(7.5, 10.0), (9.5, 8.0), (11.5, 9.0)] {
                 painter.line_segment([p(r, 4.0, y), p(r, x1, y)], thin);
             }
+        }
+        Action::SummaMarksXy2 => {
+            // The OPOS cross, plus the second sensor bar (top and bottom).
+            let c = p(r, 8.0, 8.0);
+            painter.line_segment([c - Vec2::new(3.0 * k, 0.0), c - Vec2::new(1.0 * k, 0.0)], s);
+            painter.line_segment([c + Vec2::new(1.0 * k, 0.0), c + Vec2::new(3.0 * k, 0.0)], s);
+            painter.line_segment([p(r, 3.0, 2.0), p(r, 13.0, 2.0)], s);
+            painter.line_segment([p(r, 3.0, 14.0), p(r, 13.0, 14.0)], thin);
+        }
+        Action::SendToGoSign => {
+            // A send arrow lifting out of a tray: the job goes to GoSign.
+            painter.line_segment([p(r, 3.0, 12.5), p(r, 13.0, 12.5)], s);
+            painter.line_segment([p(r, 8.0, 11.0), p(r, 8.0, 3.5)], s);
+            painter.line_segment([p(r, 5.5, 6.0), p(r, 8.0, 3.5)], s);
+            painter.line_segment([p(r, 10.5, 6.0), p(r, 8.0, 3.5)], s);
+        }
+        Action::SummaPdf => {
+            // A sheet with a folded corner: the published PDF.
+            painter.add(epaint::PathShape::closed_line(
+                vec![
+                    p(r, 3.5, 2.0),
+                    p(r, 10.0, 2.0),
+                    p(r, 12.5, 4.5),
+                    p(r, 12.5, 14.0),
+                    p(r, 3.5, 14.0),
+                ],
+                s,
+            ));
+            painter.line_segment([p(r, 10.0, 2.0), p(r, 10.0, 4.5)], thin);
+            painter.line_segment([p(r, 10.0, 4.5), p(r, 12.5, 4.5)], thin);
         }
     }
 }

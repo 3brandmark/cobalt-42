@@ -314,6 +314,7 @@ pub fn settings(ui: &mut Ui, units: Units, st: &mut TraceCutState) -> Option<Act
                     &[
                         (BrandKind::Generic, "tracecut.brand_generic"),
                         (BrandKind::SummaOpos, "tracecut.brand_summa_opos"),
+                        (BrandKind::SummaOposXy2, "tracecut.brand_summa_opos_xy2"),
                         (BrandKind::Graphtec, "tracecut.brand_graphtec"),
                     ],
                     "tracecut.marks_brand",
@@ -378,7 +379,7 @@ pub fn settings(ui: &mut Ui, units: Units, st: &mut TraceCutState) -> Option<Act
                         )
                     });
                 }
-                BrandKind::SummaOpos => {
+                BrandKind::SummaOpos | BrandKind::SummaOposXy2 => {
                     let o = &mut s.opos;
                     row(ui, &tr("tracecut.opos_marker"), |ui| {
                         length(ui, units, &mut o.marker, (1.2, 10.0), "tracecut.opos_marker")

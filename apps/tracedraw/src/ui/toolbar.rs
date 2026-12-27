@@ -831,6 +831,45 @@ pub(crate) fn draw_item(app: &mut App, ui: &mut Ui, bar: &str, id: &str) {
                 app.apply_summa_layers();
             }
         }
+        "summa_marks_xy2" => {
+            if std_button(
+                ui,
+                icons::Action::SummaMarksXy2,
+                &tip("toolbar.summa_marks_xy2"),
+                doc,
+                false,
+            )
+            .clicked()
+            {
+                app.apply_brand_marks(crate::tracecut_cut::BrandKind::SummaOposXy2);
+            }
+        }
+        "send_gosign" => {
+            if std_button(
+                ui,
+                icons::Action::SendToGoSign,
+                &tip("toolbar.send_gosign"),
+                doc,
+                false,
+            )
+            .clicked()
+            {
+                app.send_to_gosign();
+            }
+        }
+        "summa_pdf" => {
+            if std_button(
+                ui,
+                icons::Action::SummaPdf,
+                &tip("toolbar.summa_pdf"),
+                doc,
+                false,
+            )
+            .clicked()
+            {
+                app.publish_pdf();
+            }
+        }
         "zoom_in" | "zoom_out" => {
             let zoom_in = id == "zoom_in";
             let (pic, key) = if zoom_in {
