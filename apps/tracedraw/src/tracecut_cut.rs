@@ -1957,8 +1957,9 @@ mod tests {
             brand: BrandKind::SummaOpos,
             ..Default::default()
         });
-        // One origin marker for a 40x30 selection at 400 mm spacing.
-        assert_eq!(opos.preview.len(), 1);
+        // The faithful OPOS layout: border-square columns plus the sensor
+        // bar — five paths for a small selection.
+        assert_eq!(opos.preview.len(), 5);
         let graphtec = app.tracecut_marks(&MarksSettings {
             brand: BrandKind::Graphtec,
             ..Default::default()

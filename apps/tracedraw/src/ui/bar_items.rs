@@ -169,11 +169,8 @@ pub fn menu_command(id: &str) -> Option<&'static str> {
         "zoom_height" => "menu.view.zoom_to_page_height",
         "ai" => "menu.tools.ai_generate",
         "summa_marks" => "menu.tools.summa_marks",
-        "summa_marks_xy2" => "menu.tools.summa_marks_xy2",
         "graphtec_marks" => "menu.tools.graphtec_marks",
         "summa_layers" => "menu.tools.summa_layers",
-        "send_gosign" => "menu.tools.send_gosign",
-        "summa_pdf" => "menu.tools.summa_pdf",
         _ => return None,
     })
 }

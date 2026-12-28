@@ -422,6 +422,9 @@ pub(crate) fn item_name(id: &str) -> Option<String> {
         "summa_marks" => "toolbar.summa_marks",
         "graphtec_marks" => "toolbar.graphtec_marks",
         "summa_layers" => "toolbar.summa_layers",
+        "summa_marks_xy2" => "toolbar.summa_marks_xy2",
+        "send_gosign" => "toolbar.send_gosign",
+        "summa_pdf" => "toolbar.summa_pdf",
         _ => return None,
     };
     Some(tr(key).trim_end_matches("···").to_string())
