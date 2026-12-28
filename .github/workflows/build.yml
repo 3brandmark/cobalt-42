@@ -108,7 +108,11 @@ jobs:
             target: i686-pc-windows-msvc
             name: windows-x86
             experimental: true
-          - os: macos-latest
+          # Built on an Intel runner: the hosted Apple-Silicon pool is
+          # capacity-starved (jobs cancelled "not acquired by Runner"),
+          # and macOS runners cross-compile aarch64-apple-darwin + make
+          # the dmg with hdiutil on any host arch.
+          - os: macos-15-intel
             target: aarch64-apple-darwin
             name: macos-arm64
           - os: macos-latest
