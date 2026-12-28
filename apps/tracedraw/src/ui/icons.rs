@@ -1283,14 +1283,17 @@ pub fn draw_action(painter: &Painter, r: Rect, a: Action, color: Color32) {
             }
         }
         Action::GraphtecMarks => {
-            // Four corner squares: the Graphtec marks.
-            for (x0, y0) in [(1.8, 1.8), (10.6, 1.8), (1.8, 10.6), (10.6, 10.6)] {
-                painter.rect_stroke(
-                    Rect::from_min_max(p(r, x0, y0), p(r, x0 + 3.6, y0 + 3.6)),
-                    0.0,
-                    s,
-                    epaint::StrokeKind::Middle,
-                );
+            // Four corner L-brackets: the Graphtec registration marks.
+            let (m, a) = (1.8f32, 4.2f32);
+            for (cx, cy, sx, sy) in [
+                (m, m, 1.0f32, 1.0),
+                (16.0 - m, m, -1.0, 1.0),
+                (m, 16.0 - m, 1.0, -1.0),
+                (16.0 - m, 16.0 - m, -1.0, -1.0),
+            ] {
+                let c = p(r, cx, cy);
+                painter.line_segment([c, p(r, cx + a * sx, cy)], s);
+                painter.line_segment([c, p(r, cx, cy + a * sy)], s);
             }
         }
         Action::SummaLayers => {

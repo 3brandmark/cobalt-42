@@ -84,9 +84,12 @@ pub(crate) fn std_button(
             } else {
                 Tokens::icon_off()
             };
+            // The plugin art fills its box edge to edge; inset it a
+            // touch so the Summa icons read smaller than the drawn ones
+            // (Abe, Dec 27).
             ui.painter().image(
                 tex.id(),
-                icon_rect,
+                icon_rect.shrink(2.0),
                 egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
                 tint,
             );
