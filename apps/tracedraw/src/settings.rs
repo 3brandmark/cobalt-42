@@ -4023,19 +4023,16 @@ impl Default for Settings {
             theme: String::new(),
             bars: {
                 let mut bars = crate::ui::bars::BarLayout::default();
-                // The Graphtec marks button gets its own toolbar, kept
-                // separate from the Summa GoSign buttons (Abe, Dec 27).
+                // The Graphtec marks button gets its own toolbar, separate
+                // from the Summa GoSign buttons on the standard bar
+                // (Abe, Dec 27).
                 bars.add_custom("Graphtec");
                 bars
             },
             bar_items: {
-                // Slot 0 is the fresh layout's first free custom slot:
-                // the Graphtec toolbar's one button.
+                // The Graphtec toolbar's one button.
                 let mut m = std::collections::BTreeMap::new();
-                m.insert(
-                    "custom1".to_string(),
-                    vec!["graphtec_marks".to_string()],
-                );
+                m.insert("custom1".to_string(), vec!["graphtec_marks".to_string()]);
                 m
             },
             context_menus: ContextMenuPreferences::default(),
