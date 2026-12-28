@@ -1,4 +1,4 @@
-//! A TraceDraw that closed with an error offers to report it; a step
+//! A Sign Draw that closed with an error offers to report it; a step
 //! that takes long is noted in a file and never interrupts.
 //!
 //! The interface's thread marks when each frame begins and ends, and the
@@ -183,7 +183,7 @@ fn report(dir: &Path, stuck: u64) -> String {
         &crate::time_tracker::local_zone(),
     );
     let mut text = format!(
-        "TraceDraw {} took long over a step\n\
+        "Sign Draw {} took long over a step\n\
          When: {when}\n\
          Busy for: {} s (when this was written)\n\
          Last step of the frame done: {step}\n\
@@ -339,7 +339,7 @@ fn offer(problem: Problem, path: &Path) -> Option<Offer> {
 /// after looking at it), the version and the system.
 pub fn issue_url(offer: &Offer) -> String {
     let title = match offer.problem {
-        Problem::CrashLast => "TraceDraw closed with an error",
+        Problem::CrashLast => "Sign Draw closed with an error",
     };
     let file = offer
         .path
@@ -438,19 +438,19 @@ mod tests {
     fn only_a_crash_of_this_version_is_offered() {
         let d = dir("left");
         assert_eq!(left_by_last_run(&d), None);
-        std::fs::write(hang_path(&d), "TraceDraw 0.50.3 stopped responding\nWhen: now\n\nlog")
+        std::fs::write(hang_path(&d), "Sign Draw 0.50.3 stopped responding\nWhen: now\n\nlog")
             .expect("hang");
         assert_eq!(left_by_last_run(&d), None, "a long step is no news");
         assert!(!hang_path(&d).exists() && d.join("last-hang.log").exists());
         std::fs::write(hang_path(&d), format!("took long\n{RECOVERED} 12 s.\n")).expect("hang");
         assert_eq!(left_by_last_run(&d), None);
         let crash = crate::startup_log::crash_path(&d);
-        std::fs::write(&crash, "TraceDraw 0.47.0 (macos x86_64) stopped: x at y\n\nframes")
+        std::fs::write(&crash, "Sign Draw 0.47.0 (macos x86_64) stopped: x at y\n\nframes")
             .expect("crash");
         assert_eq!(left_by_last_run(&d), None, "another version's crash");
         assert!(!crash.exists() && d.join("last-crash.log").exists());
         let ours = format!(
-            "TraceDraw {} (linux x86_64) stopped: x at y\nframe 0\n\nmore",
+            "Sign Draw {} (linux x86_64) stopped: x at y\nframe 0\n\nmore",
             env!("CARGO_PKG_VERSION")
         );
         std::fs::write(&crash, &ours).expect("crash");
@@ -489,11 +489,11 @@ mod tests {
         let offer = Offer {
             problem: Problem::CrashLast,
             path: PathBuf::from("/x/last-crash.log"),
-            summary: "TraceDraw 0.51.1 stopped: x\nDoing: tool Pick & more".into(),
+            summary: "Sign Draw 0.51.1 stopped: x\nDoing: tool Pick & more".into(),
         };
         let url = issue_url(&offer);
         assert!(url.starts_with("https://github.com/tracedraw/tracedraw/issues/new?template=bug_report.yml"));
-        assert!(url.contains("&title=TraceDraw%20closed%20with%20an%20error&"));
+        assert!(url.contains("&title=Sign%20Draw%20closed%20with%20an%20error&"));
         assert!(url.contains("tool%20Pick%20%26%20more"), "{url}");
         assert!(url.contains(&format!("&version={}", env!("CARGO_PKG_VERSION"))));
         assert!(url.contains("last-crash.log%20is%20attached"));

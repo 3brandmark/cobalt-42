@@ -14,12 +14,12 @@ fn main() {
         }
         let mut res = winresource::WindowsResource::new();
         res.set_icon("../../assets/icon/tracedraw.ico");
-        res.set("ProductName", "TraceDraw");
-        res.set("FileDescription", "TraceDraw vector editor");
+        res.set("ProductName", "Sign Draw");
+        res.set("FileDescription", "Sign Draw vector editor");
         res.set("CompanyName", "TraceDraw");
         res.set(
             "LegalCopyright",
-            "Copyright \u{a9} 2026 TraceDraw members and contributors",
+            "Copyright \u{a9} 2026 Sign Draw members and contributors",
         );
         if let Err(e) = res.compile() {
             println!("cargo:warning=could not embed Windows resources: {e}");

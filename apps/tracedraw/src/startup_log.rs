@@ -75,7 +75,7 @@ pub fn init() {
     .target(env_logger::Target::Pipe(Box::new(Tee { file })))
     .init();
     log::info!(
-        "TraceDraw {} on {} {}",
+        "Sign Draw {} on {} {}",
         env!("CARGO_PKG_VERSION"),
         std::env::consts::OS,
         std::env::consts::ARCH
@@ -126,11 +126,11 @@ fn write_report(path: &Path, report: &str, first: bool) -> std::io::Result<()> {
 }
 
 /// Whether the crash report `text` was written by this version of
-/// TraceDraw (its first line names the version).
+/// Sign Draw (its first line names the version).
 pub fn is_of_this_version(text: &str) -> bool {
     text.lines()
         .next()
-        .is_some_and(|l| l.starts_with(&format!("TraceDraw {} ", env!("CARGO_PKG_VERSION"))))
+        .is_some_and(|l| l.starts_with(&format!("Sign Draw {} ", env!("CARGO_PKG_VERSION"))))
 }
 
 /// The computer, for the log (#616): the processor and how many threads
@@ -214,7 +214,7 @@ pub fn report(info: &std::panic::PanicHookInfo<'_>) -> String {
         .map(|l| format!("{}:{}", l.file(), l.line()))
         .unwrap_or_default();
     format!(
-        "TraceDraw {} ({} {}) stopped: {what} at {place}\n{}",
+        "Sign Draw {} ({} {}) stopped: {what} at {place}\n{}",
         env!("CARGO_PKG_VERSION"),
         std::env::consts::OS,
         std::env::consts::ARCH,
@@ -238,7 +238,7 @@ fn message(text: String) {
     #[cfg(not(target_os = "android"))]
     let _ = rfd::MessageDialog::new()
         .set_level(rfd::MessageLevel::Error)
-        .set_title("TraceDraw")
+        .set_title("Sign Draw")
         .set_description(text)
         .set_buttons(rfd::MessageButtons::Ok)
         .show();
@@ -272,7 +272,7 @@ mod tests {
     /// version, what happened and where.
     #[test]
     fn the_log_and_the_crash_report_go_in_the_settings_folder() {
-        let d = Path::new("/somewhere/TraceDraw");
+        let d = Path::new("/somewhere/Sign Draw");
         assert_eq!(log_path(d), d.join("tracedraw.log"));
         assert_eq!(crash_path(d), d.join("crash.log"));
         let seen = std::sync::Arc::new(Mutex::new(String::new()));
@@ -303,15 +303,15 @@ mod tests {
         let _ = std::fs::create_dir_all(&d);
         let path = crash_path(&d);
         std::fs::write(&path, "an older run").expect("old");
-        write_report(&path, "TraceDraw 9 stopped: index out of bounds", true).expect("first");
-        write_report(&path, "TraceDraw 9 stopped: cannot unwind", false).expect("second");
+        write_report(&path, "Sign Draw 9 stopped: index out of bounds", true).expect("first");
+        write_report(&path, "Sign Draw 9 stopped: cannot unwind", false).expect("second");
         let text = std::fs::read_to_string(&path).expect("read");
-        assert!(text.starts_with("TraceDraw 9 stopped: index out of bounds"), "{text}");
-        assert!(text.contains("After that:\nTraceDraw 9 stopped: cannot unwind"), "{text}");
+        assert!(text.starts_with("Sign Draw 9 stopped: index out of bounds"), "{text}");
+        assert!(text.contains("After that:\nSign Draw 9 stopped: cannot unwind"), "{text}");
         assert!(!text.contains("older run"));
-        let ours = format!("TraceDraw {} (linux x86_64) stopped: x", env!("CARGO_PKG_VERSION"));
+        let ours = format!("Sign Draw {} (linux x86_64) stopped: x", env!("CARGO_PKG_VERSION"));
         assert!(is_of_this_version(&ours));
-        assert!(!is_of_this_version("TraceDraw 0.47.0 (macos x86_64) stopped: x"));
+        assert!(!is_of_this_version("Sign Draw 0.47.0 (macos x86_64) stopped: x"));
         assert!(!is_of_this_version(""));
         let _ = std::fs::remove_dir_all(&d);
     }

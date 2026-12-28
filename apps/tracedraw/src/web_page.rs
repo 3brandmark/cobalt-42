@@ -418,7 +418,7 @@ mod tests {
 
     /// The loading page shows the splash screen of the desktop app (name,
     /// tagline, status, progress bar, copyright and version), says what
-    /// TraceDraw is, links to the downloads and the code, and has the
+    /// Sign Draw is, links to the downloads and the code, and has the
     /// elements the module and its loader use.
     #[test]
     fn the_loading_page_shows_the_splash_and_says_what_it_is() {
@@ -432,7 +432,7 @@ mod tests {
             "#5caeff",
             "Trace<tspan fill=\"#7fc3ff\">Draw</tspan>",
             "Vector illustration editor",
-            "TraceDraw members and contributors",
+            "Sign Draw members and contributors",
             "v@VERSION@",
             // What it is, how ready it is, what it is made of and its terms.
             "open-source vector editor that opens .cdr files",
@@ -497,8 +497,8 @@ mod tests {
 
         let manifest: serde_json::Value =
             serde_json::from_str(MANIFEST).expect("the manifest is JSON");
-        assert_eq!(manifest["name"], "TraceDraw");
-        assert_eq!(manifest["short_name"], "TraceDraw");
+        assert_eq!(manifest["name"], "Sign Draw");
+        assert_eq!(manifest["short_name"], "Sign Draw");
         assert_eq!(manifest["display"], "standalone");
         assert_eq!(manifest["orientation"], "any");
         assert_eq!(manifest["start_url"], "./");

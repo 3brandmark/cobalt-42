@@ -4827,7 +4827,7 @@ impl App {
         }
         #[cfg(not(target_arch = "wasm32"))]
         {
-            Some(crate::settings::work_dir("TraceDraw"))
+            Some(crate::settings::work_dir("Sign Draw"))
         }
         #[cfg(target_arch = "wasm32")]
         {
@@ -11129,7 +11129,7 @@ impl App {
                 "PageMaker (*.pmd, *.pm6, *.p65)",
                 &crate::pmd_open::EXTENSIONS,
             )
-            .add_filter("TraceDraw (*.tdraw)", &["tdraw"])
+            .add_filter("Sign Draw (*.tdraw)", &["tdraw"])
     }
 
     /// Open `path`, or show the drawing already open from it (read from
@@ -11885,7 +11885,7 @@ impl App {
                     crate::opening::OpenedFile::Cdr(..)
                     | crate::opening::OpenedFile::Damaged { .. }
                     | crate::opening::OpenedFile::Pdf(..),
-                ) => Err("the opened file is not a drawing of TraceDraw's own".into()),
+                ) => Err("the opened file is not a drawing of Sign Draw's own".into()),
                 Err(e) => Err(e),
             }
         } else {
@@ -13435,7 +13435,7 @@ impl App {
                 crate::i18n::tr("file.spreadsheets"),
                 &crate::spreadsheet_import::EXTENSIONS,
             )
-            .add_filter("TraceDraw (*.tdraw)", &["tdraw"])
+            .add_filter("Sign Draw (*.tdraw)", &["tdraw"])
             .add_filter(crate::i18n::tr("file.cdr_files"), &["cdr", "cdt", "cdrt"])
             .add_filter(crate::i18n::tr("file.symbol_library"), &["csl"])
             .add_filter("CMX (*.cmx)", &["cmx"])

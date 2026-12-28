@@ -680,7 +680,7 @@ pub fn run() -> eframe::Result<()> {
             .with_inner_size(splash::SIZE)
             .with_decorations(false)
             .with_resizable(true)
-            .with_title("TraceDraw")
+            .with_title("Sign Draw")
             .with_app_id(splash::APP_ID)
             .with_icon(splash::window_icon())
             // In front of the windows already open (#4584).
@@ -755,7 +755,7 @@ pub fn run() -> eframe::Result<()> {
     startup_log::quiet_panics(next.is_some());
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         eframe::run_native(
-            "TraceDraw",
+            "Sign Draw",
             options,
             Box::new(move |cc| {
                 gpu::note_renderer(cc, mode);

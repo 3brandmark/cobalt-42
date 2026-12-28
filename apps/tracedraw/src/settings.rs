@@ -1,6 +1,6 @@
 //! User settings persisted between sessions: language, recent files,
 //! workspace flags, tool defaults. Stored as JSON in the platform config
-//! directory (`%APPDATA%\TraceDraw`, `~/Library/Application Support/TraceDraw`,
+//! directory (`%APPDATA%\TraceDraw`, `~/Library/Application Support/Sign Draw`,
 //! `$XDG_CONFIG_HOME/tracedraw`).
 
 use serde::{Deserialize, Serialize};
@@ -4193,12 +4193,12 @@ pub fn config_dir() -> Option<PathBuf> {
     }
     #[cfg(target_os = "windows")]
     {
-        std::env::var_os("APPDATA").map(|p| PathBuf::from(p).join("TraceDraw"))
+        std::env::var_os("APPDATA").map(|p| PathBuf::from(p).join("Sign Draw"))
     }
     #[cfg(target_os = "macos")]
     {
         std::env::var_os("HOME")
-            .map(|p| PathBuf::from(p).join("Library/Application Support/TraceDraw"))
+            .map(|p| PathBuf::from(p).join("Library/Application Support/Sign Draw"))
     }
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     {

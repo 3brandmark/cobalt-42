@@ -113,7 +113,7 @@ pub fn welcome_screen(app: &mut App, ui: &mut Ui) {
     // The tabs go on to a second line on a narrow screen (#1691).
     ui.horizontal_wrapped(|ui| {
         ui.add_space(24.0);
-        ui.heading(egui::RichText::new("TraceDraw").size(26.0));
+        ui.heading(egui::RichText::new("Sign Draw").size(26.0));
         ui.add_space(30.0);
         for (tab, key) in [
             (WelcomeTab::GetStarted, "welcome.get_started"),
@@ -908,7 +908,7 @@ fn templates(app: &mut App, ui: &mut Ui) {
             ui.strong(tr("welcome.my_templates"));
             if ui.ibutton("welcome.open_template").clicked() {
                 crate::files::Dialog::new()
-                    .add_filter("TraceDraw template", &["tdt", "tdraw"])
+                    .add_filter("Sign Draw template", &["tdt", "tdraw"])
                     .pick_file(app, |app, p| app.open_as_template(p));
             }
             let dir = crate::settings::config_dir().map(|d| d.join("templates"));
@@ -1418,7 +1418,7 @@ mod tests {
         };
         for tab in [WelcomeTab::GetStarted, WelcomeTab::Learn] {
             app.welcome_tab = tab;
-            assert_ne!(cursor_over(&mut app, "TraceDraw"), egui::CursorIcon::Text);
+            assert_ne!(cursor_over(&mut app, "Sign Draw"), egui::CursorIcon::Text);
         }
         app.welcome_tab = WelcomeTab::News;
         assert_eq!(

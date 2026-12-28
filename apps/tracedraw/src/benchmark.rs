@@ -1,4 +1,4 @@
-//! Help > Benchmark: a score of this computer for TraceDraw, one number
+//! Help > Benchmark: a score of this computer for Sign Draw, one number
 //! for each part that makes the work fast or slow and an overall score
 //! that is the lowest of them, all from 1.0 to 9.9.
 //!
@@ -16,7 +16,7 @@
 //!
 //! Each score is 5.0 at the reference time and one more for each halving
 //! of it (one less for each doubling). Under [`SLOW_SCORE`] the computer
-//! is slow for large drawings whatever TraceDraw does: the window says
+//! is slow for large drawings whatever Sign Draw does: the window says
 //! so, and Light zoom is turned on. The results are kept, one with
 //! hardware acceleration on and one with it off, to compare them. See
 //! docs/behavior/benchmark.md.
@@ -317,7 +317,7 @@ pub fn remember(list: &mut Vec<Measured>, m: Measured) {
 /// about speed.
 pub fn report(m: &Measured, version: &str) -> String {
     format!(
-        "TraceDraw {version} benchmark\n\
+        "Sign Draw {version} benchmark\n\
          Overall: {:.1}\n\
          Processor (all {} cores): {:.1} ({:.0} ms)\n\
          Processor (one core): {:.1} ({:.0} ms)\n\
@@ -750,7 +750,7 @@ mod tests {
     fn the_report_has_every_part() {
         let r = report(&sample(4.0), "1.2.3");
         for want in [
-            "TraceDraw 1.2.3",
+            "Sign Draw 1.2.3",
             "Overall: 3.0",
             "all 4 cores",
             "Graphics: 3.0",
