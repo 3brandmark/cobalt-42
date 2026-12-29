@@ -306,7 +306,8 @@ pub struct AngularDefaults {
 impl Default for AngularDefaults {
     fn default() -> Self {
         AngularDefaults {
-            precision: 2,
+            // Fork: no decimals, like the linear dimensions.
+            precision: 0,
             show_units: true,
             prefix: String::new(),
             suffix: String::new(),
@@ -362,14 +363,15 @@ pub fn fraction_text(v: f64, precision: u8) -> String {
 impl Default for DimensionStyle {
     fn default() -> Self {
         DimensionStyle {
-            precision: 2,
-            units: String::new(),
+            // Fork: mm, no decimals, 8 pt labels.
+            precision: 0,
+            units: "mm".into(),
             show_units: true,
             prefix: String::new(),
             suffix: String::new(),
             text_position: TextPosition::Above,
             label_along: LabelAlong::Middle,
-            text_size: 10.0,
+            text_size: 8.0,
             font: String::new(),
             line_color: Color::BLACK,
             text_color: Color::BLACK,
@@ -551,8 +553,9 @@ fn find_value(text: &str, value: &str) -> Option<usize> {
 
 /// Arrowheads: length and half width, mm, for lines up to
 /// [`ARROW_LINE`] wide.
-const ARROW_LEN: f64 = 3.0;
-const ARROW_HALF: f64 = 1.0;
+// Fork: the smallest usable arrowheads (upstream: 3.0 / 1.0).
+const ARROW_LEN: f64 = 1.0;
+const ARROW_HALF: f64 = 0.35;
 /// The widest line, mm, the arrowheads keep their size for; a wider line
 /// makes them larger in step, each half width twice the line's width
 /// (#4319).
@@ -3419,7 +3422,7 @@ mod tests {
             drawn: None,
             anchors: Vec::new(),
         };
-        assert_eq!(d.label(Units::Millimeters), "25.40 mm");
+        assert_eq!(d.label(Units::Millimeters), "25 mm");
         let inches = Dimension {
             style: DimensionStyle {
                 units: "in".into(),
@@ -3554,7 +3557,7 @@ mod tests {
             Point::new(20.0, 10.0),
         );
         let id = app.selection[0];
-        assert_eq!(label_of(&app, id), "40.00 mm");
+        assert_eq!(label_of(&app, id), "40 mm");
         // The dimension line runs at y 10, the extension lines past it.
         let g = app.doc().find_shape(id).cloned().expect("group");
         assert!(g.bounds().y1 >= 12.0 - 1e-6, "{:?}", g.bounds());
@@ -3689,7 +3692,7 @@ mod tests {
         assert_eq!(app.selection.len(), 3);
         assert!(top.iter().all(|s| Dimension::of(s).is_none()));
         assert!(top.iter().any(
-            |s| matches!(&s.kind, ShapeKind::Text { spans, .. } if spans[0].text == "40.00 mm")
+            |s| matches!(&s.kind, ShapeKind::Text { spans, .. } if spans[0].text == "40 mm")
         ));
         app.undo();
         assert!(Dimension::of(app.doc().find_shape(id).expect("back")).is_some());
@@ -3711,7 +3714,7 @@ mod tests {
         let mut app = App::headless();
         let id = forty(&mut app);
         let depth = app.engine.history_labels().0.len();
-        type_label(&mut app, id, "W 40.00 mm max");
+        type_label(&mut app, id, "W 40 mm max");
         assert_eq!(app.engine.history_labels().0.len(), depth + 1);
         let d = dimension(&app, id);
         assert_eq!(
@@ -3724,7 +3727,7 @@ mod tests {
             transform: Affine::scale(2.0),
         });
         app.bake_dimensions();
-        assert_eq!(label_of(&app, id), "W 80.00 mm max");
+        assert_eq!(label_of(&app, id), "W 80 mm max");
         // Without the number: as typed, whatever the size.
         type_label(&mut app, id, "About eighty");
         assert_eq!(dimension(&app, id).text.as_deref(), Some("About eighty"));
@@ -3742,21 +3745,21 @@ mod tests {
         let lid = label_id(&app, id);
         app.run(Command::DeleteShapes { shapes: vec![lid] });
         app.bake_dimensions();
-        assert_eq!(label_of(&app, id), "W 40.00 mm max");
+        assert_eq!(label_of(&app, id), "W 40 mm max");
         assert!(app
             .first_selected_dimension()
             .is_some_and(|d| d.text.is_none()));
         // A longer number is not the value with a prefix.
         let plain = forty(&mut app);
-        type_label(&mut app, plain, "140.00 mm");
+        type_label(&mut app, plain, "140 mm");
         let d = dimension(&app, plain);
-        assert_eq!(d.text.as_deref(), Some("140.00 mm"));
+        assert_eq!(d.text.as_deref(), Some("140 mm"));
         assert!(d.style.prefix.is_empty());
         // Deleted, the measured label comes back.
         let lid = label_id(&app, plain);
         app.run(Command::DeleteShapes { shapes: vec![lid] });
         app.bake_dimensions();
-        assert_eq!(label_of(&app, plain), "40.00 mm");
+        assert_eq!(label_of(&app, plain), "40 mm");
         // Font, size and colour of the label become the style's.
         let lid = label_id(&app, plain);
         let mut t = app.doc().find_shape(lid).cloned().expect("label");
@@ -3944,7 +3947,9 @@ mod tests {
             }
         };
         assert!((heads(0.0) - 2.0 * ARROW_HALF).abs() < 1e-6);
-        assert!((heads(0.3) - 2.0 * ARROW_HALF).abs() < 1e-6);
+        // 0.1 mm: still under the fork's ARROW_LINE (ARROW_HALF / 2), so
+        // the heads keep their usual size.
+        assert!((heads(0.1) - 2.0 * ARROW_HALF).abs() < 1e-6);
         // 0.1 inch: the heads are four times as wide as the line.
         let w = 2.54;
         assert!((heads(w) - 4.0 * w).abs() < 1e-6, "{}", heads(w));
@@ -4039,7 +4044,7 @@ mod tests {
         // finish_text read the deleted label back in its own step: the
         // drawing right after it already shows the measured label.
         assert_eq!(app.engine.history_labels().0.len(), before_click + 2);
-        assert_eq!(label_of(&app, id), "40.00 mm", "measured again");
+        assert_eq!(label_of(&app, id), "40 mm", "measured again");
         app.text_insert("x");
         app.bake_dimensions();
         app.finish_text();
@@ -4049,7 +4054,7 @@ mod tests {
         // and the look after an undo records no step of its own.
         app.undo();
         let depth = app.engine.history_labels().0.len();
-        assert_eq!(label_of(&app, id), "40.00 mm");
+        assert_eq!(label_of(&app, id), "40 mm");
         app.bake_dimensions();
         assert_eq!(
             app.engine.history_labels().0.len(),
@@ -4065,14 +4070,14 @@ mod tests {
             app.bake_dimensions();
         }
         assert_eq!(app.engine.history_labels().0.len(), made);
-        assert_eq!(label_of(&app, id), "40.00 mm");
+        assert_eq!(label_of(&app, id), "40 mm");
         assert_eq!(app.engine.history_labels().1.len(), top - made, "redo kept");
         for _ in made..top {
             app.redo();
             app.bake_dimensions();
         }
         assert_eq!(app.engine.history_labels().0.len(), top);
-        assert_eq!(label_of(&app, id), "40.00 mm");
+        assert_eq!(label_of(&app, id), "40 mm");
     }
 
     /// A decimal typed after the value makes another number, not a
@@ -4105,7 +4110,7 @@ mod tests {
         app.bake_dimensions();
         let lid = label_id(&app, old);
         app.begin_dimension_label_edit(old, lid);
-        type_label(&mut app, old, "W 40.00 mm");
+        type_label(&mut app, old, "W 40 mm");
         let d = dimension(&app, old);
         assert_eq!(d.style.prefix, "W ");
         assert!(d.drawn.is_some() && app.dimension_labels_seen.is_empty());
@@ -4160,7 +4165,7 @@ mod tests {
         assert_eq!(dimension(&app, id).style.line_color, blue);
         // An empty label not being typed is the measured one.
         type_label(&mut app, id, " ");
-        assert_eq!(label_of(&app, id), "40.00 mm");
+        assert_eq!(label_of(&app, id), "40 mm");
     }
 
     /// A text background set on the label with the Text tool stays when

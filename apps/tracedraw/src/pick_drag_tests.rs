@@ -16086,7 +16086,7 @@ fn a_double_click_edits_a_dimension_label_in_place() {
     assert_eq!(d.text, None);
     match &app.doc().find_shape(label.id).expect("label").kind {
         ShapeKind::Text { spans, .. } => {
-            assert_eq!(tracedraw_core::document::spans_text(spans), "60.00 mm max")
+            assert_eq!(tracedraw_core::document::spans_text(spans), "60 mm max")
         }
         other => panic!("{other:?}"),
     }
