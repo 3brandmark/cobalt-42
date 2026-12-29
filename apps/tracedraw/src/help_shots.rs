@@ -942,3 +942,73 @@ fn out_shapes_text_pos(out: &egui::FullOutput, t: &str) -> Option<egui::Pos2> {
         _ => None,
     })
 }
+
+/// Abe (Dec 29): dimensions on the demo rectangle, to see the fork's
+/// small arrowheads in place, in the default (dark) theme.
+#[test]
+#[ignore]
+fn dimension_arrows_shot() {
+    let Ok(dir) = std::env::var("ARROW_SHOT_DIR") else {
+        return;
+    };
+    let dir = std::path::PathBuf::from(dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut sh = Shooter::new();
+    let mut app = demo_app();
+    app.show_welcome = false;
+    app.tool = crate::tools::Tool::ParallelDimension;
+    let rect_shape = app
+        .doc()
+        .all_layers()
+        .flat_map(|l| l.shapes.iter())
+        .find(|s| matches!(s.kind, tracedraw_core::ShapeKind::Rect { .. }))
+        .cloned()
+        .expect("the demo rectangle");
+    let bounds = rect_shape.bounds();
+    app.select(vec![rect_shape.id]);
+    app.add_dimensions(false);
+    assert!(
+        app.doc()
+            .all_layers()
+            .flat_map(|l| l.shapes.iter())
+            .any(|s| crate::dimensions::Dimension::of(s).is_some()),
+        "a dimension was added"
+    );
+    let (fw, fh) = (1920usize, 1000usize);
+    let mut canvas = None;
+    let mut fitted = false;
+    for _ in 0..4 {
+        sh.time += 0.5;
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::pos2(0.0, 0.0),
+                egui::vec2(fw as f32, fh as f32),
+            )),
+            time: Some(sh.time),
+            ..Default::default()
+        };
+        let mut out = sh.ctx.run_ui(input, |ui| crate::ui::root(&mut app, ui));
+        sh.tex.apply(&out.textures_delta);
+        let prims = sh.ctx.tessellate(std::mem::take(&mut out.shapes), out.pixels_per_point);
+        let mut c = Canvas::new(fw, fh);
+        c.paint(&sh.tex, &prims);
+        for id in &out.textures_delta.free {
+            sh.tex.0.remove(id);
+        }
+        out.textures_delta.clear();
+        canvas = Some(c);
+        if !fitted {
+            // After the opening auto-fit: zoom into the rectangle so the
+            // small arrowheads and the 8 pt labels are visible.
+            fitted = true;
+            let screen =
+                egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(fw as f32, fh as f32));
+            app.view.fit_with_margin(bounds, screen, 220.0);
+        }
+    }
+    let Some(c) = canvas else {
+        panic!("nothing drawn");
+    };
+    let area = c.drawn_box().unwrap_or((0, 0, fw, fh));
+    c.save(&dir.join("dimension_arrows.png"), area);
+}

@@ -4021,7 +4021,8 @@ impl Default for Settings {
             object_size_live: false,
             docker_tabs_icons_only: false,
             grid_presets: Vec::new(),
-            theme: String::new(),
+            // Fork: dark is the default theme.
+            theme: crate::theme::Theme::Dark.id().to_string(),
             bars: crate::ui::bars::BarLayout::default(),
             bar_items: std::collections::BTreeMap::new(),
             context_menus: ContextMenuPreferences::default(),
@@ -4947,7 +4948,9 @@ mod tests {
         assert_eq!(back.theme, "light");
         assert!(!back.colored_icons);
         let none: Settings = serde_json::from_str(&serde_json::to_string(&Settings::default()).expect("json")).expect("read");
-        assert!(none.theme.is_empty() && !none.colored_icons);
+        // Fork: the default theme is dark.
+        assert_eq!(none.theme, "dark");
+        assert!(!none.colored_icons);
     }
 
     /// #2748: with no theme picked, a dark desktop gives the dark theme;
@@ -4955,7 +4958,12 @@ mod tests {
     #[test]
     fn a_dark_desktop_gives_the_dark_theme_until_one_is_picked() {
         use crate::system_prefs::SystemPrefs;
-        let mut s = Settings::default();
+        // Fork: the default theme is dark; an UNSET theme (old files)
+        // still follows the desktop.
+        let mut s = Settings {
+            theme: String::new(),
+            ..Settings::default()
+        };
         assert!(s.theme.is_empty());
         let dark = SystemPrefs {
             dark: true,

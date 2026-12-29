@@ -3862,7 +3862,8 @@ mod tests {
     }
 
     /// The browser reports its dark mode as the system theme: the
-    /// interface keeps the chosen theme (Light at first) all the same.
+    /// interface keeps the chosen theme (the fork's dark default) all
+    /// the same.
     #[test]
     fn the_system_dark_mode_does_not_change_the_theme() {
         let ctx = crate::theme::ui_context();
@@ -3880,9 +3881,11 @@ mod tests {
             let mut out = ctx.run_ui(input, |ui| crate::ui::root(&mut app, ui));
             out.textures_delta.clear();
         }
+        // The egui preference stays pinned (setup_context); the fork's
+        // dark default shows in the visuals and the app theme.
         assert_eq!(ctx.theme(), egui::Theme::Light);
-        assert!(!ctx.global_style().visuals.dark_mode);
-        assert_eq!(crate::theme::theme(), crate::theme::Theme::Light);
+        assert!(ctx.global_style().visuals.dark_mode);
+        assert_eq!(crate::theme::theme(), crate::theme::Theme::Dark);
         assert_eq!(
             ctx.global_style().visuals.panel_fill,
             crate::theme::visuals().panel_fill
