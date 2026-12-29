@@ -1011,4 +1011,8 @@ fn dimension_arrows_shot() {
     };
     let area = c.drawn_box().unwrap_or((0, 0, fw, fh));
     c.save(&dir.join("dimension_arrows.png"), area);
+    // The same document for a live-app screenshot (the headless
+    // rasteriser draws canvas text as black blocks; the real app does
+    // not).
+    app.save_to(dir.join("dims.tdraw"));
 }
