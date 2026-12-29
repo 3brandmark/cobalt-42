@@ -1086,3 +1086,56 @@ fn callout_file_shot() {
     c.save(&dir.join("callout_zoom.png"), area);
     app.save_to(dir.join("callout.tdraw"));
 }
+
+/// Abe (Dec 29): one A4 page showing the fork defaults together — default
+/// text (Arial 9), default figure style (hairline outline, no fill),
+/// dimensions, and a callout. Saved for a live-app screenshot (the
+/// headless rasteriser paints text as black blocks).
+#[test]
+#[ignore]
+fn combined_page_shot() {
+    let Ok(dir) = std::env::var("ARROW_SHOT_DIR") else {
+        return;
+    };
+    let dir = std::path::PathBuf::from(dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    use tracedraw_core::geometry::{Point, Rect};
+    use tracedraw_core::ShapeKind;
+    let mut app = App::headless();
+    crate::i18n::set_language("en");
+    app.show_welcome = false;
+    // Default text: the app's text defaults (fork: Arial 9).
+    let (tf, ts) = (app.text_default_font.clone(), app.text_default_size);
+    let _ = app.new_shape(ShapeKind::Text {
+        spans: vec![tracedraw_core::TextSpan::new("Sample text", &tf, ts)],
+        origin: Point::new(35.0, 250.0),
+        frame: None,
+        align: Default::default(),
+        para: Default::default(),
+        on_path: None,
+    });
+    // Default figures: hairline outline, no fill (no style override).
+    let rect = app
+        .new_shape(ShapeKind::Rect {
+            rect: Rect::new(40.0, 130.0, 120.0, 190.0),
+            radius: 0.0,
+            corners: None,
+        })
+        .expect("rect");
+    let _ = app.new_shape(ShapeKind::Ellipse {
+        rect: Rect::new(135.0, 135.0, 175.0, 175.0),
+        arc: None,
+    });
+    // Dimensions on the rectangle (fork defaults: mm, 0 decimals, 8 pt,
+    // horizontal, units shown, ~1 mm arrows).
+    app.select(vec![rect]);
+    app.add_dimensions(false);
+    // Callout (fork defaults: Arial 7, hairline leader, ~1 mm arrow).
+    app.tool = crate::tools::Tool::Callout;
+    app.create_callout(
+        Point::new(118.0, 188.0),
+        Point::new(150.0, 215.0),
+        Point::new(165.0, 225.0),
+    );
+    app.save_to(dir.join("combined.tdraw"));
+}
