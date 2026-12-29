@@ -1027,14 +1027,16 @@ fn callout_file_shot() {
     };
     let dir = std::path::PathBuf::from(dir);
     std::fs::create_dir_all(&dir).unwrap();
+    let mut sh = Shooter::new();
     let mut app = demo_app();
     app.show_welcome = false;
     app.tool = crate::tools::Tool::Callout;
-    // Tip on the rectangle, elbow out to the right, text beyond it.
+    // Tip on white just off the rectangle's top-right corner, elbow out,
+    // text beyond it.
     app.create_callout(
-        tracedraw_core::geometry::Point::new(80.0, 70.0),
-        tracedraw_core::geometry::Point::new(130.0, 95.0),
-        tracedraw_core::geometry::Point::new(150.0, 105.0),
+        tracedraw_core::geometry::Point::new(116.0, 106.0),
+        tracedraw_core::geometry::Point::new(135.0, 115.0),
+        tracedraw_core::geometry::Point::new(155.0, 125.0),
     );
     assert!(
         app.doc()
@@ -1043,5 +1045,44 @@ fn callout_file_shot() {
             .any(|s| crate::callouts::Callout::of(s).is_some()),
         "a callout was added"
     );
+    // Zoomed render: the 2 mm arrowhead is crisp here (the headless
+    // rasteriser paints the text as blocks; the live app does not).
+    let bounds =
+        tracedraw_core::geometry::Rect::new(100.0, 90.0, 185.0, 135.0);
+    let (fw, fh) = (1920usize, 1000usize);
+    let mut canvas = None;
+    let mut fitted = false;
+    for _ in 0..4 {
+        sh.time += 0.5;
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::pos2(0.0, 0.0),
+                egui::vec2(fw as f32, fh as f32),
+            )),
+            time: Some(sh.time),
+            ..Default::default()
+        };
+        let mut out = sh.ctx.run_ui(input, |ui| crate::ui::root(&mut app, ui));
+        sh.tex.apply(&out.textures_delta);
+        let prims = sh.ctx.tessellate(std::mem::take(&mut out.shapes), out.pixels_per_point);
+        let mut c = Canvas::new(fw, fh);
+        c.paint(&sh.tex, &prims);
+        for id in &out.textures_delta.free {
+            sh.tex.0.remove(id);
+        }
+        out.textures_delta.clear();
+        canvas = Some(c);
+        if !fitted {
+            fitted = true;
+            let screen =
+                egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(fw as f32, fh as f32));
+            app.view.fit_with_margin(bounds, screen, 180.0);
+        }
+    }
+    let Some(c) = canvas else {
+        panic!("nothing drawn");
+    };
+    let area = c.drawn_box().unwrap_or((0, 0, fw, fh));
+    c.save(&dir.join("callout_zoom.png"), area);
     app.save_to(dir.join("callout.tdraw"));
 }
