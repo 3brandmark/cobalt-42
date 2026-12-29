@@ -242,7 +242,7 @@ mod tests {
             d.artistic_text.stroke.as_ref().map(|s| s.color),
             Some(Color::rgb8(0, 0, 255))
         );
-        assert_eq!(d.graphic.stroke.as_ref().map(|s| s.width), Some(0.2));
+        assert_eq!(d.graphic.stroke.as_ref().map(|s| s.width), Some(tracedraw_core::style::Stroke::HAIRLINE));
         // A width only changes outlines that are there.
         let mut p = DefaultProperties {
             fill: Fill::None,

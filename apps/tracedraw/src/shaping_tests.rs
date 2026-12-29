@@ -355,6 +355,8 @@ fn text(app: &mut App, at: Point, s: &str) -> ShapeId {
 fn text_and_text_converted_to_curves() {
     for converted in [false, true] {
         let build = move |app: &mut App| {
+            // Written against the old 24 pt default (fork: 9 pt now).
+            app.text_size_pt = 24.0;
             let t = text(app, Point::new(10.0, 100.0), "OBA");
             if converted {
                 app.select(vec![t]);

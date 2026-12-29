@@ -13991,6 +13991,10 @@ fn painted(
 #[test]
 fn mask_outside_page_covers_the_desktop_and_keeps_objects_editable() {
     let (ctx, mut app, id) = setup();
+    // The mask goes dark over a white desktop (the fork's default gray
+    // desktop takes the mask colour instead); pin white for this test.
+    app.settings.desktop_rgb = [255, 255, 255];
+    app.settings.desktop_custom = true;
     // The rectangle reaches past the page's left edge.
     app.select(vec![id]);
     app.nudge(Vec2::new(-30.0, 0.0));

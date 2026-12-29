@@ -4061,9 +4061,9 @@ impl App {
             eraser_strength: 1.0,
             shadow_default: tracedraw_core::Shadow::default(),
             text_font: "Arial".into(),
-            text_size_pt: 24.0,
+            text_size_pt: 9.0,
             text_default_font: "Arial".into(),
-            text_default_size: 24.0,
+            text_default_size: 9.0,
             text_default_bold: false,
             text_default_italic: false,
             text_default_align: tracedraw_core::TextAlign::Left,
@@ -17063,8 +17063,9 @@ mod tests {
     #[test]
     fn a_white_desktop_picked_is_white() {
         let mut app = App::headless();
+        // Fork: the default desktop is the light gray, not the theme's.
+        assert_eq!(app.desktop_color(), egui::Color32::from_rgb(189, 189, 189));
         let theme = crate::theme::Tokens::desktop();
-        assert_eq!(app.desktop_color(), theme);
         app.settings.desktop_rgb = [255, 255, 255];
         app.settings.desktop_custom = true;
         assert_eq!(app.desktop_color(), egui::Color32::WHITE);

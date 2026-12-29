@@ -7023,7 +7023,7 @@ impl Default for ObjectDefaults {
 }
 
 impl ObjectDefaults {
-    /// Graphics: no fill and a 0.2 mm black outline; text: a black fill
+    /// Graphics: no fill and a hairline black outline; text: a black fill
     /// and no outline. The black is the one of the drawing's primary
     /// colour mode (100 % K in CMYK, RGB black in RGB).
     pub fn for_mode(mode: PrimaryColorMode) -> Self {
@@ -7040,7 +7040,7 @@ impl ObjectDefaults {
                 fill: Fill::None,
                 stroke: Some(Stroke {
                     color: mode.black(),
-                    width: 0.2,
+                    width: Stroke::HAIRLINE,
                     ..Stroke::default()
                 }),
                 follow: Some(FollowBlack {

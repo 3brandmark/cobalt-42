@@ -6556,8 +6556,8 @@ mod tests {
         let outline = |d: &ObjectDefaults| d.graphic.stroke.as_ref().map(|k| (k.color, k.width));
         let cmyk = ObjectDefaults::for_mode(PrimaryColorMode::Cmyk);
         let rgb = ObjectDefaults::for_mode(PrimaryColorMode::Rgb);
-        assert_eq!(outline(&cmyk), Some((k100, 0.2)));
-        assert_eq!(outline(&rgb), Some((Color::BLACK, 0.2)));
+        assert_eq!(outline(&cmyk), Some((k100, Stroke::HAIRLINE)));
+        assert_eq!(outline(&rgb), Some((Color::BLACK, Stroke::HAIRLINE)));
         assert_eq!(rgb.graphic.fill, Fill::None);
         assert_eq!(rgb.artistic_text.fill, Fill::Solid(Color::BLACK));
 
@@ -6569,7 +6569,7 @@ mod tests {
         Command::SetMetadata { metadata: md }
             .apply(&mut doc)
             .unwrap();
-        assert_eq!(outline(&doc.defaults), Some((Color::BLACK, 0.2)));
+        assert_eq!(outline(&doc.defaults), Some((Color::BLACK, Stroke::HAIRLINE)));
         assert_eq!(doc.defaults.artistic_text.fill, Fill::Solid(Color::BLACK));
         assert_eq!(doc.defaults.paragraph_text.fill, red, "the user's own");
         // Back to CMYK; other metadata changes leave the defaults alone.
@@ -6578,7 +6578,7 @@ mod tests {
         Command::SetMetadata { metadata: md }
             .apply(&mut doc)
             .unwrap();
-        assert_eq!(outline(&doc.defaults), Some((k100, 0.2)));
+        assert_eq!(outline(&doc.defaults), Some((k100, Stroke::HAIRLINE)));
         doc.defaults.graphic.stroke = Some(Stroke {
             color: Color::BLACK,
             ..Stroke::default()
@@ -6721,7 +6721,7 @@ mod tests {
         s.fill = Fill::Solid(Color::BLACK);
         doc.defaults.apply_to(&mut s);
         assert_eq!(s.fill, Fill::None);
-        assert_eq!(s.stroke.as_ref().map(|k| k.width), Some(0.2));
+        assert_eq!(s.stroke.as_ref().map(|k| k.width), Some(crate::Stroke::HAIRLINE));
         let text = |frame| ShapeKind::Text {
             spans: Vec::new(),
             origin: crate::geometry::Point::ZERO,

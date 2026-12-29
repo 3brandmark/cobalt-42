@@ -409,6 +409,8 @@ fn convert_to_curves_bakes_the_envelope_of_text() {
 #[test]
 fn an_envelope_keeps_the_colours_of_the_letters() {
     let mut app = App::headless();
+    // Written against the old 24 pt default (fork: 9 pt now).
+    app.text_size_pt = 24.0;
     let id = text(&mut app, Point::new(20.0, 100.0), "ABC");
     let blue = Fill::Solid(Color::rgb8(0, 0, 255));
     let mut kind = app.doc().find_shape(id).expect("text").kind.clone();

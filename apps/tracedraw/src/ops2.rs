@@ -10130,6 +10130,8 @@ mod tests {
     #[test]
     fn the_text_tool_on_a_paths_outline_starts_text_on_it() {
         let mut app = App::headless();
+        // Written against the old 24 pt default (fork: 9 pt now).
+        app.text_size_pt = 24.0;
         let e = app
             .new_shape(ShapeKind::Ellipse {
                 rect: tracedraw_core::geometry::Rect::new(40.0, 100.0, 140.0, 160.0),

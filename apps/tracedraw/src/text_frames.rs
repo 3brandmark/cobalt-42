@@ -1586,6 +1586,8 @@ mod tests {
     #[test]
     fn a_frame_too_small_for_its_text_overflows() {
         let mut app = App::headless();
+        // Written against the old 24 pt default (fork: 9 pt now).
+        app.text_size_pt = 24.0;
         let id = paragraph(&mut app);
         let s = app.doc().shape(id).expect("shape").1.clone();
         assert!(!app.text_overflows(&s));

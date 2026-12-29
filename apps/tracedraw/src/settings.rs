@@ -2107,7 +2107,8 @@ impl Default for ShownBars {
 }
 
 fn default_desktop() -> [u8; 3] {
-    [255, 255, 255]
+    // Fork: light gray like Corel's drawing window (sampled 189,189,189).
+    [189, 189, 189]
 }
 
 /// How many one-time upgrades `Settings::upgrade` knows.
@@ -3356,7 +3357,7 @@ impl Default for ToolPrefs {
             eraser_hardness: 0.5,
             eraser_strength: 1.0,
             text_font: "Arial".into(),
-            text_size_pt: 24.0,
+            text_size_pt: 9.0,
             text_hyphenation: false,
             envelope_mode: tracedraw_core::envelope::Mode::default().id().into(),
             envelope_mapping: tracedraw_core::envelope::Mapping::default().id().into(),
