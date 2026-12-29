@@ -83,9 +83,8 @@ pub struct CalloutStyle {
 impl Default for CalloutStyle {
     fn default() -> Self {
         CalloutStyle {
-            // Fork: 0.5mm leader — the head is 4x the width (min 1mm), so
-            // hairline gave a ~1mm arrow that read as missing at fit zoom.
-            width: 0.5,
+            // TraceDraw default (kept): hairline leader, ~1mm arrowhead.
+            width: Stroke::HAIRLINE,
             dash: Vec::new(),
             head: Arrowhead::Arrow,
             shape: CalloutShape::None,
