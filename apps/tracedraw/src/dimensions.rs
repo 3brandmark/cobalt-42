@@ -3792,7 +3792,8 @@ mod tests {
         // Undo takes the edit and what was read back together.
         app.undo();
         app.bake_dimensions();
-        assert_eq!(dimension(&app, plain).style.text_size, 10.0);
+        // Fork: the default label size is 8 pt.
+        assert_eq!(dimension(&app, plain).style.text_size, 8.0);
     }
 
     /// New units or a new font for new text do not make a measured label
