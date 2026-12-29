@@ -839,3 +839,106 @@ fn context_menu_settings_visuals() {
     crate::i18n::set_language("en");
     crate::theme::set_theme(crate::theme::Theme::Light);
 }
+
+/// Abe (Dec 29): a shot of the arrowheads dropdown open on the dimension
+/// tools' property bar, rendered headlessly like the help shots.
+#[test]
+#[ignore]
+fn arrow_dropdown_shot() {
+    let Ok(dir) = std::env::var("ARROW_SHOT_DIR") else {
+        return;
+    };
+    let dir = std::path::PathBuf::from(dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut sh = Shooter::new();
+    let mut app = demo_app();
+    app.show_welcome = false;
+    app.tool = crate::tools::Tool::ParallelDimension;
+    let want_filled = crate::i18n::tr(crate::dimensions::ArrowStyle::Filled.key());
+    // Wide enough that the arrowheads combo sits on the bar, no overflow.
+    let targets = [want_filled.clone()];
+    let (fw, fh) = (1920usize, 1000usize);
+    let mut canvas: Option<Canvas> = None;
+    let mut phase = 0usize;
+    let mut click: Option<(egui::Pos2, usize)> = None;
+    for _step in 0..16 {
+        sh.time += 0.5;
+        let mut events: Vec<egui::Event> = Vec::new();
+        if let Some((p, n)) = &click {
+            let p = *p;
+            match n {
+                0 => events.push(egui::Event::PointerMoved(p)),
+                1 => events.push(egui::Event::PointerButton {
+                    pos: p,
+                    button: egui::PointerButton::Primary,
+                    pressed: true,
+                    modifiers: egui::Modifiers::NONE,
+                }),
+                _ => events.push(egui::Event::PointerButton {
+                    pos: p,
+                    button: egui::PointerButton::Primary,
+                    pressed: false,
+                    modifiers: egui::Modifiers::NONE,
+                }),
+            }
+        }
+        let mut input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::pos2(0.0, 0.0),
+                egui::vec2(fw as f32, fh as f32),
+            )),
+            time: Some(sh.time),
+            events,
+            ..Default::default()
+        };
+        crate::pen::filter_raw_input(&sh.ctx, &mut input);
+        crate::interaction::release_chorded_left(&sh.ctx, &mut input);
+        let mut out = sh.ctx.run_ui(input, |ui| crate::ui::root(&mut app, ui));
+        if std::env::var("ARROW_SHOT_DEBUG").is_ok() {
+            for c in &out.shapes {
+                if let egui::Shape::Text(t) = &c.shape {
+                    eprintln!("TEXT {:?} at {:?}", t.galley.text(), t.pos);
+                }
+            }
+        }
+        // Scan for the next click target BEFORE the shapes are taken.
+        let found = if click.is_none() && phase < targets.len() {
+            out_shapes_text_pos(&out, &targets[phase])
+        } else {
+            None
+        };
+        sh.tex.apply(&out.textures_delta);
+        let prims = sh.ctx.tessellate(std::mem::take(&mut out.shapes), out.pixels_per_point);
+        let mut c = Canvas::new(fw, fh);
+        c.paint(&sh.tex, &prims);
+        for id in &out.textures_delta.free {
+            sh.tex.0.remove(id);
+        }
+        out.textures_delta.clear();
+        canvas = Some(c);
+        if let Some((_, n)) = &mut click {
+            *n += 1;
+            if *n == 3 {
+                click = None;
+                phase += 1;
+            }
+        } else if let Some(p) = found {
+            click = Some((p, 0));
+        }
+    }
+    let Some(c) = canvas else {
+        panic!("nothing drawn");
+    };
+    let area = c.drawn_box().unwrap_or((0, 0, fw, fh));
+    c.save(&dir.join("arrow_dropdown.png"), area);
+    assert_eq!(phase, targets.len(), "a target was never found");
+}
+
+/// The centre of the first text shape whose galley is `t` (a trailing
+/// dropdown glyph or spaces do not matter).
+fn out_shapes_text_pos(out: &egui::FullOutput, t: &str) -> Option<egui::Pos2> {
+    out.shapes.iter().find_map(|c| match &c.shape {
+        egui::Shape::Text(s) if s.galley.text().trim() == t => Some(s.pos + s.galley.size() / 2.0),
+        _ => None,
+    })
+}
