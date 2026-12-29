@@ -75,6 +75,9 @@ pub struct CalloutStyle {
     /// Room between the text and the leader's end, the underline or the
     /// shape, mm.
     pub gap: f64,
+    /// The label's font and size, points (fork: Arial 7 by default).
+    pub font: String,
+    pub size_pt: f64,
 }
 
 impl Default for CalloutStyle {
@@ -85,6 +88,8 @@ impl Default for CalloutStyle {
             head: Arrowhead::Arrow,
             shape: CalloutShape::None,
             gap: 1.0,
+            font: "Arial".into(),
+            size_pt: 7.0,
         }
     }
 }
@@ -114,6 +119,12 @@ impl CalloutStyle {
             head: self.head.clone(),
             shape: self.shape,
             gap: fin(self.gap, 0.0, 100.0, d.gap),
+            font: if self.font.trim().is_empty() {
+                d.font.clone()
+            } else {
+                self.font.clone()
+            },
+            size_pt: fin(self.size_pt, 1.0, 500.0, d.size_pt),
         }
     }
 }
@@ -428,7 +439,12 @@ impl App {
                 spans: vec![TextSpan {
                     bold: self.text_bold,
                     italic: self.text_italic,
-                    ..TextSpan::new(sample.clone(), self.text_font.clone(), self.text_size_pt)
+                    // Fork: the callout's own font and size (Arial 7).
+                    ..TextSpan::new(
+                        sample.clone(),
+                        c.style.font.clone(),
+                        c.style.size_pt,
+                    )
                 }],
                 origin: Point::ZERO,
                 frame: None,

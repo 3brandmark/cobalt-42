@@ -1016,3 +1016,32 @@ fn dimension_arrows_shot() {
     // not).
     app.save_to(dir.join("dims.tdraw"));
 }
+
+/// Abe (Dec 29): a callout on the demo rectangle in its own file, for a
+/// live-app screenshot (the headless rasteriser paints text black).
+#[test]
+#[ignore]
+fn callout_file_shot() {
+    let Ok(dir) = std::env::var("ARROW_SHOT_DIR") else {
+        return;
+    };
+    let dir = std::path::PathBuf::from(dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mut app = demo_app();
+    app.show_welcome = false;
+    app.tool = crate::tools::Tool::Callout;
+    // Tip on the rectangle, elbow out to the right, text beyond it.
+    app.create_callout(
+        tracedraw_core::geometry::Point::new(80.0, 70.0),
+        tracedraw_core::geometry::Point::new(130.0, 95.0),
+        tracedraw_core::geometry::Point::new(150.0, 105.0),
+    );
+    assert!(
+        app.doc()
+            .all_layers()
+            .flat_map(|l| l.shapes.iter())
+            .any(|s| crate::callouts::Callout::of(s).is_some()),
+        "a callout was added"
+    );
+    app.save_to(dir.join("callout.tdraw"));
+}
