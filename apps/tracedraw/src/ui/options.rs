@@ -4689,7 +4689,9 @@ fn appearance_page(app: &mut App, ui: &mut Ui) {
                         .rich_tip(crate::ui::tips::pair("options.reset", "dialog.reset_desc"))
                         .clicked()
                     {
-                        app.settings.desktop_rgb = [255, 255, 255];
+                        // Fork: Reset goes back to the fork's default, the
+                        // light gray, not the theme's.
+                        app.settings.desktop_rgb = crate::settings::default_desktop();
                         app.settings.desktop_custom = false;
                     }
                 });

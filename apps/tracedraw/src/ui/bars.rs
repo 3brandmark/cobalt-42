@@ -3952,7 +3952,9 @@ mod tests {
         Bar::Standard.set_visible(&mut app, false);
         app.settings.bars.locked = true;
         reset(&mut app);
-        assert_eq!(app.settings.bars.dock(Bar::Palette), Dock::Bottom);
+        // Fork: reset brings the palette back to the right edge, the
+        // fork default.
+        assert_eq!(app.settings.bars.dock(Bar::Palette), Dock::Right);
         assert_eq!(app.settings.bars.dock(Bar::Toolbox), Dock::Left);
         assert!(Bar::ALL.iter().all(|b| b.visible(&app)));
         assert!(app.settings.bars.locked);

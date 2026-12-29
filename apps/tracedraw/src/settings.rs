@@ -2106,7 +2106,7 @@ impl Default for ShownBars {
     }
 }
 
-fn default_desktop() -> [u8; 3] {
+pub fn default_desktop() -> [u8; 3] {
     // Fork: light gray like Corel's drawing window (sampled 189,189,189).
     [189, 189, 189]
 }
