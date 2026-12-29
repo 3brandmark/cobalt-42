@@ -258,7 +258,7 @@ impl Bar {
     pub fn default_dock(self) -> Dock {
         match self {
             Bar::Toolbox => Dock::Left,
-            Bar::Palette => Dock::Bottom,
+            Bar::Palette => Dock::Right,
             Bar::Status => Dock::Bottom,
             Bar::Standard
             | Bar::Property
@@ -551,13 +551,13 @@ pub enum PaletteSpot {
 }
 
 /// The current layout version.
-pub const LAYOUT_VERSION: u32 = 2;
+pub const LAYOUT_VERSION: u32 = 3;
 
 impl Default for BarLayout {
     fn default() -> Self {
         BarLayout {
             toolbox: Dock::Left,
-            palette: Dock::Bottom,
+            palette: Dock::Right,
             standard: Dock::Top,
             property: Dock::Top,
             status: Dock::Bottom,
@@ -592,10 +592,15 @@ impl BarLayout {
     /// bottom); its first place is the bottom again, so a version 1
     /// palette at the right goes back there. Earlier layouts, and a
     /// palette put anywhere else, stay as they were; whatever the user
-    /// chooses from now on is kept.
+    /// chooses from now on is kept. Version 3 (fork): the palette returns
+    /// to the right edge, the Corel position, so a version 2 palette at
+    /// the bottom goes there.
     pub fn migrate(&mut self) {
         if self.version == 1 && self.palette == Dock::Right {
             self.palette = Dock::Bottom;
+        }
+        if self.version < 3 && self.palette == Dock::Bottom {
+            self.palette = Dock::Right;
         }
         self.version = self.version.max(LAYOUT_VERSION);
     }
@@ -3514,7 +3519,7 @@ mod tests {
         // The place is kept in the preferences; older preferences have
         // none and keep the places they had.
         let mut l = BarLayout::default();
-        assert_eq!(l.palette_place(), (Dock::Bottom, Beside));
+        assert_eq!(l.palette_place(), (Dock::Right, Edge));
         l.set_dock(Bar::Palette, Dock::Right);
         assert_eq!(l.palette_place(), (Dock::Right, Edge));
         l.palette_beside = Some(true);
@@ -4304,7 +4309,7 @@ mod tests {
     }
 
     #[test]
-    fn the_palette_starts_at_the_bottom_and_stays_where_it_is_put() {
+    fn the_palette_starts_at_the_right_and_stays_where_it_is_put() {
         let layout = |palette: &str, version: Option<u32>| -> BarLayout {
             let version = version.map(|v| format!(r#", "version": {v}"#));
             let json = format!(
@@ -4317,18 +4322,18 @@ mod tests {
             assert_eq!(l.version, LAYOUT_VERSION);
             l
         };
-        // A fresh install: the bottom.
-        assert_eq!(BarLayout::default().palette, Dock::Bottom);
-        assert_eq!(Bar::Palette.default_dock(), Dock::Bottom);
-        // Version 1 put the palette at the right by default: back to the
-        // bottom; anywhere else it stays.
-        assert_eq!(layout("right", Some(1)).palette, Dock::Bottom);
+        // A fresh install: the right edge, the Corel position (fork).
+        assert_eq!(BarLayout::default().palette, Dock::Right);
+        assert_eq!(Bar::Palette.default_dock(), Dock::Right);
+        // Version 1 put the palette at the right by default; the fork's
+        // version 3 sends every older bottom palette back to the right.
+        assert_eq!(layout("right", Some(1)).palette, Dock::Right);
         assert_eq!(layout("left", Some(1)).palette, Dock::Left);
         assert_eq!(layout("floating", Some(1)).palette, Dock::Floating);
-        // Before that the bottom was the first place: a palette at the
-        // right was the user's choice.
+        // Older layouts: a bottom palette goes to the right (fork);
+        // anywhere else it stays the user's.
         assert_eq!(layout("right", None).palette, Dock::Right);
-        assert_eq!(layout("bottom", None).palette, Dock::Bottom);
+        assert_eq!(layout("bottom", None).palette, Dock::Right);
         // Put at the right now, it stays there across restarts.
         let mut l = BarLayout::default();
         assert!(l.set_dock(Bar::Palette, Dock::Right));

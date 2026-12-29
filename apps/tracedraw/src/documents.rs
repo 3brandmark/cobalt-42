@@ -334,6 +334,17 @@ impl App {
     pub fn open_document(&mut self, mut doc: Document, file: Option<PathBuf>) {
         self.end_transient_editing();
         crate::page_names::localize_default_names(&mut doc);
+        // Fork: the document palette shows only the colours the drawing
+        // uses, whatever the file stored.
+        {
+            let all: Vec<tracedraw_core::document::Shape> = doc
+                .all_layers()
+                .flat_map(|l| l.shapes.iter().cloned())
+                .collect();
+            let mut used = Vec::new();
+            Self::colors_of(&all, &mut used);
+            doc.palette = used;
+        }
         // A new drawing starts in the units in use.
         let units = self.units;
         if self.has_document() {

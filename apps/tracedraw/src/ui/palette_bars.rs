@@ -1650,7 +1650,7 @@ mod tests {
     /// Preferences written before palette bars existed give the one
     /// palette at the bottom, with the rows and swatch size they had.
     #[test]
-    fn old_preferences_give_one_palette_at_the_bottom() {
+    fn old_preferences_give_one_palette_at_the_right() {
         let old: crate::settings::Settings = serde_json::from_str(
             r#"{"palette":{"rows":2,"swatch_size":24},"bars":{"palette":"bottom"}}"#,
         )
@@ -1661,7 +1661,9 @@ mod tests {
         assert!(app.extra_palettes.is_empty());
         assert!(app.settings.palette_bars.is_empty());
         assert_eq!(app.visible_palettes, vec![0]);
-        assert_eq!(app.settings.bars.dock(Bar::Palette), Dock::Bottom);
+        // Fork: the v3 migration sends an older bottom palette to the
+        // right edge, the Corel position.
+        assert_eq!(app.settings.bars.dock(Bar::Palette), Dock::Right);
         assert_eq!(app.settings.palette.float_size, crate::settings::FLOAT_SIZE);
         assert_eq!(thickness(&app, Row::Main), 24.0 + 5.0 + 25.0);
         // And none at all: the first palette, one row of 20 px.

@@ -347,6 +347,9 @@ fn setup() -> (egui::Context, App, ShapeId) {
     let ctx = crate::theme::ui_context();
     let mut app = App::headless();
     app.show_welcome = false;
+    // Fork: the default palette docks at the right edge; these drag tests
+    // are written against the bottom-row geometry, so pin it there.
+    app.settings.bars.set_dock(crate::ui::bars::Bar::Palette, crate::ui::bars::Dock::Bottom);
     let id = app
         .new_shape(ShapeKind::Rect {
             rect: Rect::new(10.0, 10.0, 60.0, 40.0),
