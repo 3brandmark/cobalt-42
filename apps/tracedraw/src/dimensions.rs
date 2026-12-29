@@ -369,7 +369,8 @@ impl Default for DimensionStyle {
             show_units: true,
             prefix: String::new(),
             suffix: String::new(),
-            text_position: TextPosition::Above,
+            // Fork: the label sits centred on the line, text horizontal.
+            text_position: TextPosition::Centered,
             label_along: LabelAlong::Middle,
             text_size: 8.0,
             font: String::new(),
@@ -381,7 +382,8 @@ impl Default for DimensionStyle {
             round_ends: false,
             extension_gap: 0.0,
             extension_overshoot: OVERSHOOT,
-            horizontal_text: false,
+            // Fork: horizontal text by default.
+            horizontal_text: true,
             joined: false,
             corner_radius: 0.0,
             fractional: false,
@@ -3837,6 +3839,9 @@ mod tests {
                 measure,
                 DimensionStyle {
                     label_along: along,
+                    // The fork defaults the label centred; this test is
+                    // about where along the line it sits.
+                    text_position: TextPosition::Above,
                     ..Default::default()
                 },
             );
@@ -3876,7 +3881,15 @@ mod tests {
             at: Point::new(0.0, 20.0),
         };
         let ids = [ShapeId(1), ShapeId(2), ShapeId(3)];
-        let plain = Dimension::new(measure, DimensionStyle::default());
+        // The fork defaults the label horizontal; the plain one here is
+        // the slanted-label case.
+        let plain = Dimension::new(
+            measure,
+            DimensionStyle {
+                horizontal_text: false,
+                ..Default::default()
+            },
+        );
         let [pl, _, plabel] = plain.shapes(ids, "Arial", Units::Millimeters);
         let styled = Dimension::new(
             measure,
@@ -3911,9 +3924,11 @@ mod tests {
             (
                 old.extension_gap,
                 old.extension_overshoot,
+                // Fork: an old style without the field takes the fork's
+                // horizontal-text default.
                 old.horizontal_text
             ),
-            (0.0, OVERSHOOT, false)
+            (0.0, OVERSHOOT, true)
         );
         let odd = DimensionStyle {
             extension_overshoot: f64::NAN,
@@ -4352,12 +4367,21 @@ mod tests {
             b: Point::new(40.0, 0.0),
             at: Point::new(20.0, 10.0),
         };
-        let apart = lines(linear, DimensionStyle::default());
+        let apart = lines(
+            linear,
+            DimensionStyle {
+                // The fork defaults the label centred, which breaks the
+                // line in two; this test is about joined line geometry.
+                text_position: TextPosition::Above,
+                ..Default::default()
+            },
+        );
         assert_eq!(moves(&apart), 3, "off: three separate lines");
         let sharp = lines(
             linear,
             DimensionStyle {
                 joined: true,
+                text_position: TextPosition::Above,
                 ..Default::default()
             },
         );
@@ -4373,6 +4397,7 @@ mod tests {
             DimensionStyle {
                 joined: true,
                 corner_radius: 2.0,
+                text_position: TextPosition::Above,
                 ..Default::default()
             },
         );
@@ -4392,6 +4417,7 @@ mod tests {
             DimensionStyle {
                 joined: true,
                 corner_radius: 100.0,
+                text_position: TextPosition::Above,
                 ..Default::default()
             },
         );
@@ -4419,6 +4445,7 @@ mod tests {
             DimensionStyle {
                 joined: true,
                 corner_radius: 3.0,
+                text_position: TextPosition::Above,
                 ..Default::default()
             },
         );
