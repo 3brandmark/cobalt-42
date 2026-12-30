@@ -8380,20 +8380,18 @@ mod tests {
             }
             seen
         };
-        assert_eq!(drawn(&mut app), (true, true), "both by default");
-        app.show_page_shadow = false;
-        assert_eq!(
-            drawn(&mut app),
-            (false, true),
-            "the border without the shadow"
-        );
-        app.show_page_shadow = true;
-        app.show_page_border = false;
         assert_eq!(
             drawn(&mut app),
             (true, false),
-            "the shadow without the border"
+            "the shadow by default, no border (Corel look)"
         );
+        app.show_page_shadow = false;
+        assert_eq!(drawn(&mut app), (false, false), "neither");
+        app.show_page_border = true;
+        assert_eq!(drawn(&mut app), (false, true), "the border without the shadow");
+        app.show_page_shadow = true;
+        assert_eq!(drawn(&mut app), (true, true), "both when the border is on");
+        app.show_page_border = false;
         app.show_page_shadow = false;
         assert_eq!(drawn(&mut app), (false, false));
         // Kept with the view's preferences, apart.
@@ -8508,8 +8506,9 @@ mod tests {
             }
             found
         };
+        app.show_page_border = true;
         let (flat, _, border) = drawn(&mut app);
-        assert_eq!(flat, Some(Tokens::page_shadow()), "the theme's shadow");
+        assert_eq!(flat, Some(Tokens::page_shadow()));
         assert_eq!(border, Some(EStroke::new(1.0, Tokens::page_border())));
         app.settings.page_look = crate::settings::PageLook {
             shadow_color: Some([10, 20, 30, 128]),

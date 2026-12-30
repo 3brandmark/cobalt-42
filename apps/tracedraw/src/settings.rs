@@ -3427,7 +3427,9 @@ impl Default for ViewPrefs {
         ViewPrefs {
             grid: false,
             guides: true,
-            page_border: true,
+            // Fork: Corel shows no page border, only the shadow — off by
+            // default (View > Page Border re-enables it).
+            page_border: false,
             page_shadow: true,
             bleed: false,
             printable_area: false,

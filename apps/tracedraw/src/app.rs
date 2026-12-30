@@ -4268,7 +4268,7 @@ impl App {
             backdrop_area: Default::default(),
             view_mode: ViewMode::Enhanced,
             proof_colors: false,
-            show_page_border: true,
+            show_page_border: false,
             show_page_shadow: true,
             simulate_overprints: false,
             view_plate: None,
@@ -5255,7 +5255,7 @@ impl App {
         let fresh = self.settings.reset_keeping_history();
         self.toolbox_last = crate::tools::GROUPS.iter().map(|g| g.tools[0]).collect();
         self.apply_settings(fresh);
-        self.show_page_border = true;
+        self.show_page_border = false;
         self.show_page_shadow = true;
         self.shortcut_editor = Default::default();
         self.recent_thumbs.clear();
@@ -17608,7 +17608,7 @@ mod tests {
             vec![PathBuf::from("/kept.tdraw")]
         );
         assert_eq!(app.workspace, Workspace::Default);
-        assert!(app.show_status_bar && app.show_page_border && app.show_dockers);
+        assert!(app.show_status_bar && !app.show_page_border && app.show_dockers);
         assert_eq!(app.toolbox_last[0], crate::tools::GROUPS[0].tools[0]);
     }
 
