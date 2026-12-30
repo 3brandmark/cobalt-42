@@ -7565,6 +7565,9 @@ pub(crate) mod tests {
     fn procedural_fill_section_shows_its_fields_and_patches_one_at_a_time() {
         let ctx = crate::theme::ui_context();
         let mut app = App::headless();
+        // Content test: the grouped layout shows every section (the fork's
+        // default is the tab layout now).
+        app.settings.properties_classic = false;
         app.settings.autocorrect.enabled = false;
         let mut ids = Vec::new();
         for x in [10.0, 70.0] {
@@ -7710,7 +7713,8 @@ pub(crate) mod tests {
         app.docker_tab = DockerTab::Properties;
         // The Outline section closed, so the fill's rows are in view (the
         // docker paints only what its scroll area shows). The mechanism
-        // test starts from the old all-open default.
+        // test uses the grouped layout, not the tab default.
+        app.settings.properties_classic = false;
         app.settings.properties_closed.clear();
         toggle_section(&mut app, "outline");
         draw(&ctx, &mut app);
@@ -7776,6 +7780,9 @@ pub(crate) mod tests {
         use tracedraw_core::style::PatternPlacement;
         let ctx = crate::theme::ui_context();
         let mut app = App::headless();
+        // Content test: the grouped layout shows every section (the fork's
+        // default is the tab layout now).
+        app.settings.properties_classic = false;
         app.settings.autocorrect.enabled = false;
         let pattern = |tile: PatternTile, rotation: f64| {
             Fill::Pattern(Pattern::TwoColor {
@@ -7916,6 +7923,9 @@ pub(crate) mod tests {
     fn the_arrowhead_editor_and_share_attributes_sit_beside_the_lists() {
         let ctx = crate::theme::ui_context();
         let mut app = App::headless();
+        // Content test: the grouped layout shows every section (the fork's
+        // default is the tab layout now).
+        app.settings.properties_classic = false;
         app.show_welcome = false;
         let mut p = tracedraw_core::geometry::BezPath::new();
         p.move_to((10.0, 50.0));
@@ -8078,6 +8088,9 @@ pub(crate) mod tests {
     fn properties_sections_are_titled_and_add_buttons_need_a_paint() {
         let ctx = crate::theme::ui_context();
         let mut app = App::headless();
+        // Content test: the grouped layout shows every section (the fork's
+        // default is the tab layout now).
+        app.settings.properties_classic = false;
         app.show_welcome = false;
         app.settings.autocorrect.enabled = false;
         app.settings.properties_closed.clear();
@@ -8496,8 +8509,9 @@ pub(crate) mod tests {
         app.select(vec![id]);
         app.show_dockers = true;
         app.docker_tab = DockerTab::Properties;
-        // The mechanism test starts from every section open (the fork's
-        // default now opens with the outline alone).
+        // The mechanism test uses the grouped layout (the fork's default
+        // is the tab layout now), starting from every section open.
+        app.settings.properties_classic = false;
         app.settings.properties_closed.clear();
         // What a rectangle shows.
         let shown = [
@@ -8649,10 +8663,8 @@ pub(crate) mod tests {
             ctx.data(|d| d.get_temp(egui::Id::new("properties_layout_button")))
                 .expect("the layout button is drawn")
         };
-        assert!(!app.settings.properties_classic, "grouped by default");
-        click(&mut app, layout_button(&ctx));
-        assert!(app.settings.properties_classic);
-        // The outline first, in its classic rows.
+        assert!(app.settings.properties_classic, "tab layout by default, as Corel shows it");
+        // The outline first, in its tab rows.
         let texts = painted_texts(&ctx, &mut app);
         let has = |t: &[String], key: &str| {
             let want = tr(key);
@@ -8942,6 +8954,9 @@ pub(crate) mod tests {
             .expect("line");
         assert!(holds_open_line(&app.doc().shape_on_page(open).expect("line")));
         assert!(!holds_open_line(&app.doc().shape_on_page(rect).expect("rect")));
+        // The grouped-layout mechanism test: the fork's default is the
+        // tab layout now.
+        app.settings.properties_classic = false;
         app.settings.properties_closed.clear();
         app.settings.properties_tab = "outline".into();
         let has = |t: &[(String, egui::Pos2)], k: &str| t.iter().any(|(s, _)| *s == tr(k));
@@ -9012,8 +9027,9 @@ pub(crate) mod tests {
         app.select(vec![id]);
         app.show_dockers = true;
         app.docker_tab = DockerTab::Properties;
-        // The mechanism test starts from every section open (the fork's
-        // default now opens with the outline alone).
+        // The mechanism test uses the grouped layout (the fork's default
+        // is the tab layout now), starting from every section open.
+        app.settings.properties_classic = false;
         app.settings.properties_closed.clear();
         assert!(app.settings.properties_closed.is_empty());
         draw(&ctx, &mut app);

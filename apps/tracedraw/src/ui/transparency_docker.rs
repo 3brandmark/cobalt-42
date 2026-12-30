@@ -1299,6 +1299,9 @@ mod tests {
         // The Outline section closed, so the Transparency section's title
         // stays within the test screen's height under the Fill section's
         // overprint and Edit Fill rows (#1200).
+        // Content test: the grouped layout shows every section (the
+        // fork's default is the tab layout now).
+        app.settings.properties_classic = false;
         app.settings.properties_closed = vec!["outline".to_string()];
         let id = app
             .new_shape(ShapeKind::Rect {
@@ -1354,6 +1357,9 @@ mod tests {
         let ctx = crate::theme::ui_context();
         let mut app = App::headless();
         app.show_welcome = false;
+        // Content test: the grouped layout shows every section (the
+        // fork's default is the tab layout now).
+        app.settings.properties_classic = false;
         app.settings.properties_closed = vec!["outline".to_string(), "fill".to_string()];
         let id = app
             .new_shape(ShapeKind::Rect {
