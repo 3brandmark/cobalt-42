@@ -1166,6 +1166,16 @@ fn docker_tabs_shot() {
         app.show_welcome = false;
         app.show_dockers = true;
         app.docker_tab = tab;
+        // A selected rectangle, so the panels show their controls and
+        // not the empty selection.
+        let rect = app
+            .new_shape(tracedraw_core::ShapeKind::Rect {
+                rect: tracedraw_core::geometry::Rect::new(40.0, 130.0, 120.0, 190.0),
+                radius: 0.0,
+                corners: None,
+            })
+            .expect("rect");
+        app.select(vec![rect]);
         let mut canvas = None;
         for _ in 0..3 {
             sh.time += 0.5;

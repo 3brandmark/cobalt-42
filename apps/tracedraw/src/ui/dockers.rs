@@ -5536,7 +5536,6 @@ fn outline_editor_mixed(
         // The outline's paint offers every kind a fill does, with the
         // same editors: none takes the outline away, uniform is its
         // colour, the others its own fill.
-        group_heading(ui, "docker.group_appearance");
         let mut paint = outline_paint_of(s);
         let paint_mix = if mix.has(StrokeField::Paint) {
             FillMix {
@@ -5637,7 +5636,6 @@ fn outline_editor_mixed(
                 }
             });
         }
-        group_heading(ui, "docker.group_caps_corners");
         // The choices of a row are pictures, as in the Outline Pen
         // dialog, each named and described by its tip.
         use crate::ui::outline_pen::{pic_button_tipped, Pic};
@@ -5653,6 +5651,112 @@ fn outline_editor_mixed(
         // them.
         let compact = compact_outline(ui.ctx());
         let show_ends = compact != Some(false);
+        ui.horizontal_wrapped(|ui| {
+            prop_label(ui, "docker.dash");
+            ui.spacing_mut().item_spacing.x = 2.0;
+            let mixed = mix.has(StrokeField::Dash);
+            for (d, n) in [
+                (vec![], "docker.dash_solid"),
+                (vec![4.0, 2.0], "docker.dash_dashed"),
+                (vec![1.0, 1.0], "docker.dash_dotted"),
+                (vec![6.0, 2.0, 1.0, 2.0], "docker.dash_dash_dot"),
+                (
+                    tracedraw_core::Stroke::ROUND_DOTS.to_vec(),
+                    "docker.dash_round_dots",
+                ),
+            ] {
+                if dash_button(ui, &d, !mixed && s.dash == d, &choice_tip(n)) {
+                    // Round dots take round caps (#3404).
+                    if s.set_dash(&d) {
+                        touched.push(StrokeField::Cap);
+                    }
+                    touched.push(StrokeField::Dash);
+                    changed = true;
+                }
+            }
+            // Compact (#4477): the fuller list on the same line.
+            if compact.is_some() && more_dashes_combo(ui, s, mix, touched) {
+                changed = true;
+            }
+        });
+        // The fuller set of line styles, drawn (#3881), on a line of its
+        // own under the five.
+        if compact.is_none() {
+            ui.horizontal(|ui| {
+                prop_label(ui, "docker.more_dashes");
+                if more_dashes_combo(ui, s, mix, touched) {
+                    changed = true;
+                }
+            });
+        }
+        if !lib.dashes.is_empty() {
+            // Custom dash patterns from Edit Line Style.
+            ui.horizontal_wrapped(|ui| {
+                prop_label(ui, "docker.dash_custom");
+                for d in &lib.dashes {
+                    let r = ui
+                        .push_id(
+                            ("custom_dash", d.len(), d.iter().sum::<f64>() as i64),
+                            |ui| {
+                                let r = crate::ui::line_style::preview(ui, d, 48.0);
+                                if s.dash == *d {
+                                    ui.painter().rect_stroke(
+                                        r.rect.expand(2.0),
+                                        0.0,
+                                        egui::Stroke::new(1.0, Tokens::ACCENT),
+                                        egui::StrokeKind::Outside,
+                                    );
+                                }
+                                r
+                            },
+                        )
+                        .inner;
+                    if r.clicked() {
+                        s.dash = d.clone();
+                        touched.push(StrokeField::Dash);
+                        changed = true;
+                    }
+                }
+            });
+        }
+        // Wrapping: the button and its picture go under the checkbox
+        // where the two do not fit side by side.
+        ui.horizontal_wrapped(|ui| {
+            if ui
+                .add_enabled(
+                    !s.dash.is_empty(),
+                    egui::Checkbox::new(&mut s.align_dashes, tr("docker.align_dashes")),
+                )
+                .rich_tip(tr("docker.align_dashes_tip"))
+                .changed()
+            {
+                touched.push(StrokeField::AlignDashes);
+                changed = true;
+            }
+            if ui
+                .ibutton("docker.edit_line_style")
+                .rich_tip(crate::ui::tips::keyed("docker.edit_line_style"))
+                .clicked()
+            {
+                crate::ui::line_style::request(ui);
+            }
+        });
+        ui.horizontal(|ui| {
+            prop_label(ui, "docker.corners");
+            ui.spacing_mut().item_spacing.x = 2.0;
+            let mixed = mix.has(StrokeField::Join);
+            for (j, pic, n) in [
+                (tracedraw_core::LineJoin::Miter, Pic::JoinMiter, "docker.join_miter"),
+                (tracedraw_core::LineJoin::Round, Pic::JoinRound, "docker.join_round"),
+                (tracedraw_core::LineJoin::Bevel, Pic::JoinBevel, "docker.join_bevel"),
+            ] {
+                if pic_button_tipped(ui, pic, !mixed && s.join == j, true, &choice_tip(n)) {
+                    s.join = j;
+                    touched.push(StrokeField::Join);
+                    changed = true;
+                }
+            }
+        });
         if show_ends {
             ui.horizontal(|ui| {
                 prop_label(ui, "docker.caps");
@@ -5671,22 +5775,11 @@ fn outline_editor_mixed(
                 }
             });
         }
-        ui.horizontal(|ui| {
-            prop_label(ui, "docker.corners");
-            ui.spacing_mut().item_spacing.x = 2.0;
-            let mixed = mix.has(StrokeField::Join);
-            for (j, pic, n) in [
-                (tracedraw_core::LineJoin::Miter, Pic::JoinMiter, "docker.join_miter"),
-                (tracedraw_core::LineJoin::Round, Pic::JoinRound, "docker.join_round"),
-                (tracedraw_core::LineJoin::Bevel, Pic::JoinBevel, "docker.join_bevel"),
-            ] {
-                if pic_button_tipped(ui, pic, !mixed && s.join == j, true, &choice_tip(n)) {
-                    s.join = j;
-                    touched.push(StrokeField::Join);
-                    changed = true;
-                }
+        if compact.is_none() {
+            if position_icons(ui, s, mix, touched) {
+                changed = true;
             }
-        });
+        }
         if s.join == tracedraw_core::LineJoin::Miter {
             ui.horizontal(|ui| {
                 ui.label(tr("docker.miter_limit"));
@@ -5786,105 +5879,6 @@ fn outline_editor_mixed(
                 }
             });
         }
-        group_heading(ui, "docker.group_line_style");
-        ui.horizontal_wrapped(|ui| {
-            prop_label(ui, "docker.dash");
-            ui.spacing_mut().item_spacing.x = 2.0;
-            let mixed = mix.has(StrokeField::Dash);
-            for (d, n) in [
-                (vec![], "docker.dash_solid"),
-                (vec![4.0, 2.0], "docker.dash_dashed"),
-                (vec![1.0, 1.0], "docker.dash_dotted"),
-                (vec![6.0, 2.0, 1.0, 2.0], "docker.dash_dash_dot"),
-                (
-                    tracedraw_core::Stroke::ROUND_DOTS.to_vec(),
-                    "docker.dash_round_dots",
-                ),
-            ] {
-                if dash_button(ui, &d, !mixed && s.dash == d, &choice_tip(n)) {
-                    // Round dots take round caps (#3404).
-                    if s.set_dash(&d) {
-                        touched.push(StrokeField::Cap);
-                    }
-                    touched.push(StrokeField::Dash);
-                    changed = true;
-                }
-            }
-            // Compact (#4477): the fuller list on the same line.
-            if compact.is_some() && more_dashes_combo(ui, s, mix, touched) {
-                changed = true;
-            }
-        });
-        // The fuller set of line styles, drawn (#3881), on a line of its
-        // own under the five.
-        if compact.is_none() {
-            ui.horizontal(|ui| {
-                prop_label(ui, "docker.more_dashes");
-                if more_dashes_combo(ui, s, mix, touched) {
-                    changed = true;
-                }
-            });
-        }
-        if !lib.dashes.is_empty() {
-            // Custom dash patterns from Edit Line Style.
-            ui.horizontal_wrapped(|ui| {
-                prop_label(ui, "docker.dash_custom");
-                for d in &lib.dashes {
-                    let r = ui
-                        .push_id(
-                            ("custom_dash", d.len(), d.iter().sum::<f64>() as i64),
-                            |ui| {
-                                let r = crate::ui::line_style::preview(ui, d, 48.0);
-                                if s.dash == *d {
-                                    ui.painter().rect_stroke(
-                                        r.rect.expand(2.0),
-                                        0.0,
-                                        egui::Stroke::new(1.0, Tokens::ACCENT),
-                                        egui::StrokeKind::Outside,
-                                    );
-                                }
-                                r
-                            },
-                        )
-                        .inner;
-                    if r.clicked() {
-                        s.dash = d.clone();
-                        touched.push(StrokeField::Dash);
-                        changed = true;
-                    }
-                }
-            });
-        }
-        // Wrapping: the button and its picture go under the checkbox
-        // where the two do not fit side by side.
-        ui.horizontal_wrapped(|ui| {
-            if ui
-                .add_enabled(
-                    !s.dash.is_empty(),
-                    egui::Checkbox::new(&mut s.align_dashes, tr("docker.align_dashes")),
-                )
-                .rich_tip(tr("docker.align_dashes_tip"))
-                .changed()
-            {
-                touched.push(StrokeField::AlignDashes);
-                changed = true;
-            }
-            if ui
-                .ibutton("docker.edit_line_style")
-                .rich_tip(crate::ui::tips::keyed("docker.edit_line_style"))
-                .clicked()
-            {
-                crate::ui::line_style::request(ui);
-            }
-        });
-        // Compact (#4477): the place of the outline goes in the fold of
-        // less used settings.
-        if compact.is_none() {
-            group_heading(ui, "docker.group_position");
-            if position_rows(ui, s, mix, touched) {
-                changed = true;
-            }
-        }
         // The settings few outlines need, under their own header so the
         // common ones are found at a glance (#487): open at first when
         // one of them is set away from its default or differs between
@@ -5968,6 +5962,11 @@ fn outline_editor_mixed(
             "docker.outline_advanced",
             "docker.outline_advanced_desc",
         ));
+        if compact.is_none() {
+            if position_checkboxes(ui, s, mix, touched) {
+                changed = true;
+            }
+        }
     }
     changed
 }
@@ -6048,6 +6047,17 @@ fn position_rows(
     mix: &StrokeMix,
     touched: &mut Vec<StrokeField>,
 ) -> bool {
+    let mut changed = position_icons(ui, s, mix, touched);
+    changed |= position_checkboxes(ui, s, mix, touched);
+    changed
+}
+
+fn position_icons(
+    ui: &mut Ui,
+    s: &mut Stroke,
+    mix: &StrokeMix,
+    touched: &mut Vec<StrokeField>,
+) -> bool {
     use crate::ui::outline_pen::{pic_button_tipped, Pic};
     let choice_tip = |n: &str| {
         format!(
@@ -6086,6 +6096,16 @@ fn position_rows(
             }
         }
     });
+    changed
+}
+
+fn position_checkboxes(
+    ui: &mut Ui,
+    s: &mut Stroke,
+    mix: &StrokeMix,
+    touched: &mut Vec<StrokeField>,
+) -> bool {
+    let mut changed = false;
     for (field, key) in [
         (StrokeField::BehindFill, "docker.behind_fill"),
         (StrokeField::ScaleWithObject, "docker.scale_with_object"),
@@ -8666,7 +8686,10 @@ pub(crate) mod tests {
         click(&mut app, layout_button(&ctx));
         assert!(!app.settings.properties_classic);
         let texts = painted_texts(&ctx, &mut app);
-        assert!(has(&texts, "docker.group_caps_corners"), "{texts:?}");
+        // Corel's grouped layout carries the rows by their labels, with
+        // no group headings over corners and caps.
+        assert!(has(&texts, "docker.corners"), "{texts:?}");
+        assert!(has(&texts, "docker.outline_position"), "{texts:?}");
     }
 
     /// The classic outline's width list: None takes the outline away, a
@@ -8920,12 +8943,14 @@ pub(crate) mod tests {
         app.select(vec![rect]);
         let plain = properties_texts(&mut app, 420.0);
         assert!(has(&plain, "docker.group_arrowheads"), "{plain:?}");
-        assert!(has(&plain, "docker.group_position"), "{plain:?}");
+        // Corel order: the position row carries its own label, no group
+        // heading.
+        assert!(has(&plain, "docker.outline_position"), "{plain:?}");
         app.settings.properties_compact = true;
         let compact = properties_texts(&mut app, 420.0);
         assert!(!has(&compact, "docker.group_arrowheads"), "{compact:?}");
         assert!(!has(&compact, "docker.caps"), "{compact:?}");
-        assert!(!has(&compact, "docker.group_position"), "{compact:?}");
+        assert!(!has(&compact, "docker.outline_position"), "{compact:?}");
         assert!(has(&compact, "docker.print_settings"), "{compact:?}");
         app.select(vec![open]);
         let open_line = properties_texts(&mut app, 420.0);

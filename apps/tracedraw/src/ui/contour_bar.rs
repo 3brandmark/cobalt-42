@@ -133,27 +133,10 @@ pub fn contour_controls_in(app: &mut App, ui: &mut Ui, wrap: bool) {
             .response
             .rich_tip(tr("contour.corners"));
     });
+    // The last step's fill and outline colours, then the accelerations,
+    // then the colour progression: the Corel docker's order (swatches,
+    // acceleration, Linear/CW/CCW).
     group_row(ui, wrap, |ui| {
-        crate::ui::keynav::ComboBox::from_id_salt("contour_blend")
-            .selected_text(tr(blend_key(s.color_blend)))
-            .width(110.0)
-            .show_ui(ui, |ui| {
-                for b in 0..3u8 {
-                    if ui
-                        .selectable_label(s.color_blend == b, tr(blend_key(b)))
-                        .clicked()
-                        && s.color_blend != b
-                    {
-                        s.color_blend = b;
-                        changed = true;
-                    }
-                }
-            })
-            .response
-            .rich_tip(tr("docker.color_blend"));
-        if wrap {
-            ui.end_row();
-        }
         changed |= color_pick(
             ui,
             &palette,
@@ -162,6 +145,9 @@ pub fn contour_controls_in(app: &mut App, ui: &mut Ui, wrap: bool) {
             &tr("docker.fill_color"),
             true,
         );
+        if wrap {
+            ui.end_row();
+        }
         changed |= color_pick(
             ui,
             &palette,
@@ -170,6 +156,9 @@ pub fn contour_controls_in(app: &mut App, ui: &mut Ui, wrap: bool) {
             &tr("docker.outline_color"),
             true,
         );
+        if wrap {
+            ui.end_row();
+        }
         // The end of a fountain fill (#1265): only fountain-filled
         // objects use it, their steps keeping the fountain.
         changed |= color_pick(
@@ -191,6 +180,25 @@ pub fn contour_controls_in(app: &mut App, ui: &mut Ui, wrap: bool) {
             ui.end_row();
         }
         changed |= accel(ui, "docker.color_acceleration", &mut s.accel_colors);
+    });
+    group_row(ui, wrap, |ui| {
+        crate::ui::keynav::ComboBox::from_id_salt("contour_blend")
+            .selected_text(tr(blend_key(s.color_blend)))
+            .width(110.0)
+            .show_ui(ui, |ui| {
+                for b in 0..3u8 {
+                    if ui
+                        .selectable_label(s.color_blend == b, tr(blend_key(b)))
+                        .clicked()
+                        && s.color_blend != b
+                    {
+                        s.color_blend = b;
+                        changed = true;
+                    }
+                }
+            })
+            .response
+            .rich_tip(tr("docker.color_blend"));
     });
     if changed {
         app.contour = s;
