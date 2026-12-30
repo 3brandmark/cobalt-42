@@ -3446,15 +3446,16 @@ impl DockerTab {
 
     /// Dockers shown in the tab strip by default (the rest open from menus).
     pub fn default_strip() -> Vec<DockerTab> {
-        // Fork (Abe, Dec 29): open by default what Corel keeps open —
-        // Align & Distribute, Properties, Contour, Objects, Find & Replace
-        // (Corners has no docker here; Hints stays a click-away tab).
+        // Fork (Abe, Dec 30): the Corel set, in his order — Properties,
+        // Align & Distribute, Contour, Corners, Find & Replace, Objects.
+        // Hints is not a default docker.
         vec![
-            DockerTab::AlignDistribute,
             DockerTab::Properties,
+            DockerTab::AlignDistribute,
             DockerTab::Contour,
-            DockerTab::Objects,
+            DockerTab::Corners,
             DockerTab::FindReplace,
+            DockerTab::Objects,
         ]
     }
 }
@@ -3980,7 +3981,7 @@ impl App {
             touch_tap: Default::default(),
             copy_fingers: Default::default(),
             touch_bar_shown: Vec::new(),
-            docker_tab: DockerTab::Hints,
+            docker_tab: DockerTab::Properties,
             flyout_open: None,
             toolbox_last: crate::tools::GROUPS.iter().map(|g| g.tools[0]).collect(),
             toolbox_caption_w: 0.0,
