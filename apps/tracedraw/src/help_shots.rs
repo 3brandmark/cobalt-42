@@ -1186,11 +1186,12 @@ fn docker_tabs_shot() {
             .expect("rect");
         app.select(vec![rect]);
         if name == "properties_fill" {
-            // A solid fill, so the section shows its colour row and not
-            // just the empty-state note.
-            app.apply_fill(tracedraw_core::Fill::Solid(tracedraw_core::Color::rgb8(
-                200, 30, 30,
-            )));
+            // A solid CMYK fill, so the section shows its colour row
+            // (and the picker's CMYK model, as the document default)
+            // and not just the empty-state note.
+            app.apply_fill(tracedraw_core::Fill::Solid(
+                tracedraw_core::Color::cmyk_pct(0.0, 85.0, 85.0, 20.0),
+            ));
         }
         let mut canvas = None;
         for _ in 0..3 {
