@@ -1154,6 +1154,7 @@ fn docker_tabs_shot() {
     let tabs = [
         ("properties", crate::app::DockerTab::Properties),
         ("properties_summary", crate::app::DockerTab::Properties),
+        ("properties_fill", crate::app::DockerTab::Properties),
         ("align", crate::app::DockerTab::AlignDistribute),
         ("contour", crate::app::DockerTab::Contour),
         ("corners", crate::app::DockerTab::Corners),
@@ -1171,6 +1172,9 @@ fn docker_tabs_shot() {
             // The Summary ("i") tab: the geometry rows live there now.
             app.settings.properties_tab = "summary".into();
         }
+        if name == "properties_fill" {
+            app.settings.properties_tab = "fill".into();
+        }
         // A selected rectangle, so the panels show their controls and
         // not the empty selection.
         let rect = app
@@ -1181,6 +1185,13 @@ fn docker_tabs_shot() {
             })
             .expect("rect");
         app.select(vec![rect]);
+        if name == "properties_fill" {
+            // A solid fill, so the section shows its colour row and not
+            // just the empty-state note.
+            app.apply_fill(tracedraw_core::Fill::Solid(tracedraw_core::Color::rgb8(
+                200, 30, 30,
+            )));
+        }
         let mut canvas = None;
         for _ in 0..3 {
             sh.time += 0.5;
