@@ -3446,8 +3446,33 @@ impl DockerTab {
 
     /// Dockers shown in the tab strip by default (the rest open from menus).
     pub fn default_strip() -> Vec<DockerTab> {
-        vec![DockerTab::Hints, DockerTab::Properties, DockerTab::Objects]
+        // Fork (Abe, Dec 29): open by default what Corel keeps open —
+        // Align & Distribute, Properties, Contour, Objects, Find & Replace
+        // (Corners has no docker here; Hints stays a click-away tab).
+        vec![
+            DockerTab::AlignDistribute,
+            DockerTab::Properties,
+            DockerTab::Contour,
+            DockerTab::Objects,
+            DockerTab::FindReplace,
+        ]
     }
+}
+
+/// Test helper: pin the pre-fork default docker strip (Hints, Properties,
+/// Objects in the right edge column) so the column-mechanism tests do
+/// not depend on the fork's default set.
+#[cfg(test)]
+pub(crate) fn legacy_docker_setup(app: &mut App) {
+    let keys: Vec<String> = [DockerTab::Hints, DockerTab::Properties, DockerTab::Objects]
+        .iter()
+        .map(|t| t.key().to_string())
+        .collect();
+    app.set_docker_setup(&crate::settings::DockerSetup {
+        open: keys,
+        front: DockerTab::Hints.key().to_string(),
+        ..Default::default()
+    });
 }
 
 /// The most outline points Mask Outside Page draws for the selection.
@@ -16487,7 +16512,8 @@ mod tests {
     #[test]
     fn dockers_move_between_the_columns_and_float() {
         let mut app = App::headless();
-        assert_eq!(app.open_dockers, DockerTab::default_strip());
+        legacy_docker_setup(&mut app);
+        assert_eq!(app.open_dockers, [DockerTab::Hints, DockerTab::Properties, DockerTab::Objects]);
         app.move_docker(DockerTab::Hints, DockerPlace::Left, None);
         assert_eq!(app.left_dockers, [DockerTab::Hints]);
         assert!(app.show_left_dockers && app.left_tab == DockerTab::Hints);
@@ -16567,6 +16593,7 @@ mod tests {
     fn insert_docker_puts_a_tab_among_a_columns_tabs() {
         use DockerTab::*;
         let mut app = App::headless();
+        legacy_docker_setup(&mut app);
         assert_eq!(app.open_dockers, [Hints, Properties, Objects]);
         app.set_docker_column(DockerPlace::Right, false, Some(Objects));
         app.insert_docker(Properties, DockerPlace::Right, 0);
@@ -16614,7 +16641,8 @@ mod tests {
     #[test]
     fn a_side_holds_a_second_docker_column() {
         let mut app = App::headless();
-        assert_eq!(app.open_dockers, DockerTab::default_strip());
+        legacy_docker_setup(&mut app);
+        assert_eq!(app.open_dockers, [DockerTab::Hints, DockerTab::Properties, DockerTab::Objects]);
         app.move_docker(DockerTab::Properties, DockerPlace::RightInner, None);
         assert_eq!(
             app.docker_place(DockerTab::Properties),
@@ -16982,16 +17010,9 @@ mod tests {
     #[test]
     fn a_closed_docker_stays_closed_the_next_time() {
         let mut app = App::headless();
-        app.set_docker_setup(&crate::settings::DockerSetup {
-            open: DockerTab::default_strip()
-                .iter()
-                .map(|t| t.key().to_string())
-                .collect(),
-            front: DockerTab::Hints.key().into(),
-            ..Default::default()
-        });
+        legacy_docker_setup(&mut app);
         app.show_dockers = true;
-        assert_eq!(app.open_dockers, DockerTab::default_strip());
+        assert_eq!(app.open_dockers, [DockerTab::Hints, DockerTab::Properties, DockerTab::Objects]);
         // Closing Hints takes its tab away and brings the next one forward.
         app.close_docker(DockerTab::Hints);
         assert_eq!(
@@ -17224,6 +17245,7 @@ mod tests {
     #[test]
     fn tools_view_snapping_and_dockers_survive_a_restart() {
         let mut app = App::headless();
+        legacy_docker_setup(&mut app);
         // A first start has the preferences' defaults.
         assert_eq!(app.tool_prefs(), crate::settings::ToolPrefs::default());
         assert_eq!(app.view_prefs(), crate::settings::ViewPrefs::default());

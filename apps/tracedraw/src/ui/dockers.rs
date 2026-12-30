@@ -6796,6 +6796,7 @@ pub(crate) mod tests {
     fn upper_tabs_of_a_split_column_shrink_to_stay_above_the_lower_docker() {
         let ctx = crate::theme::ui_context();
         let mut app = App::headless();
+        crate::app::legacy_docker_setup(&mut app);
         for tab in [
             DockerTab::Properties,
             DockerTab::Objects,
@@ -7309,6 +7310,7 @@ pub(crate) mod tests {
     fn a_docker_dragged_to_a_side_docks_there_and_the_window_draws_them_all() {
         let ctx = crate::theme::ui_context();
         let mut app = App::headless();
+        crate::app::legacy_docker_setup(&mut app);
         app.show_welcome = false;
         let run = |app: &mut App, events: Vec<egui::Event>| {
             let input = egui::RawInput {
@@ -8126,6 +8128,7 @@ pub(crate) mod tests {
     fn every_outline_option_is_in_the_properties_docker() {
         let ctx = crate::theme::ui_context();
         let mut app = App::headless();
+        crate::app::legacy_docker_setup(&mut app);
         app.show_welcome = false;
         app.settings.autocorrect.enabled = false;
         app.settings.properties_closed.clear();
