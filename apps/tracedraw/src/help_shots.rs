@@ -1139,3 +1139,60 @@ fn combined_page_shot() {
     );
     app.save_to(dir.join("combined.tdraw"));
 }
+
+/// Abe (Dec 30): a render of every default docker panel, one PNG each,
+/// for review before he asks for rearranging.
+#[test]
+#[ignore]
+fn docker_tabs_shot() {
+    let Ok(dir) = std::env::var("ARROW_SHOT_DIR") else {
+        return;
+    };
+    let dir = std::path::PathBuf::from(dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let (fw, fh) = (1920usize, 1000usize);
+    let tabs = [
+        ("properties", crate::app::DockerTab::Properties),
+        ("align", crate::app::DockerTab::AlignDistribute),
+        ("contour", crate::app::DockerTab::Contour),
+        ("corners", crate::app::DockerTab::Corners),
+        ("find", crate::app::DockerTab::FindReplace),
+        ("objects", crate::app::DockerTab::Objects),
+    ];
+    for (name, tab) in tabs {
+        let mut sh = Shooter::new();
+        let mut app = App::headless();
+        crate::i18n::set_language("en");
+        app.show_welcome = false;
+        app.show_dockers = true;
+        app.docker_tab = tab;
+        let mut canvas = None;
+        for _ in 0..3 {
+            sh.time += 0.5;
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::pos2(0.0, 0.0),
+                    egui::vec2(fw as f32, fh as f32),
+                )),
+                time: Some(sh.time),
+                ..Default::default()
+            };
+            let mut out = sh.ctx.run_ui(input, |ui| crate::ui::root(&mut app, ui));
+            sh.tex.apply(&out.textures_delta);
+            let prims =
+                sh.ctx.tessellate(std::mem::take(&mut out.shapes), out.pixels_per_point);
+            let mut c = Canvas::new(fw, fh);
+            c.paint(&sh.tex, &prims);
+            for id in &out.textures_delta.free {
+                sh.tex.0.remove(id);
+            }
+            out.textures_delta.clear();
+            canvas = Some(c);
+        }
+        let Some(c) = canvas else {
+            panic!("nothing drawn");
+        };
+        let area = c.drawn_box().unwrap_or((0, 0, fw, fh));
+        c.save(&dir.join(format!("docker_{name}.png")), area);
+    }
+}
