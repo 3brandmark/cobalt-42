@@ -1155,6 +1155,7 @@ fn docker_tabs_shot() {
         ("properties", crate::app::DockerTab::Properties),
         ("properties_summary", crate::app::DockerTab::Properties),
         ("properties_fill", crate::app::DockerTab::Properties),
+        ("properties_fountain", crate::app::DockerTab::Properties),
         ("align", crate::app::DockerTab::AlignDistribute),
         ("contour", crate::app::DockerTab::Contour),
         ("corners", crate::app::DockerTab::Corners),
@@ -1172,7 +1173,7 @@ fn docker_tabs_shot() {
             // The Summary ("i") tab: the geometry rows live there now.
             app.settings.properties_tab = "summary".into();
         }
-        if name == "properties_fill" {
+        if name == "properties_fill" || name == "properties_fountain" {
             app.settings.properties_tab = "fill".into();
         }
         // A selected rectangle, so the panels show their controls and
@@ -1191,6 +1192,14 @@ fn docker_tabs_shot() {
             // and not just the empty-state note.
             app.apply_fill(tracedraw_core::Fill::Solid(
                 tracedraw_core::Color::cmyk_pct(0.0, 85.0, 85.0, 20.0),
+            ));
+        }
+        if name == "properties_fountain" {
+            // A two-colour fountain, so the gradient's own editors show.
+            app.apply_fill(tracedraw_core::Fill::linear(
+                tracedraw_core::Color::cmyk_pct(0.0, 0.0, 0.0, 0.0),
+                tracedraw_core::Color::cmyk_pct(0.0, 100.0, 0.0, 0.0),
+                0.0,
             ));
         }
         let mut canvas = None;
