@@ -2116,10 +2116,11 @@ pub fn default_desktop() -> [u8; 3] {
 }
 
 /// How many one-time upgrades `Settings::upgrade` knows.
-const UPGRADES: u32 = 18;
+const UPGRADES: u32 = 19;
 
 fn default_outline_units() -> String {
-    "pt".into()
+    // Abe (Dec 30): everything in millimetres by default.
+    "mm".into()
 }
 
 fn default_spiral_expansion() -> u32 {
@@ -4413,6 +4414,16 @@ impl Settings {
         // for settings saved before this.
         if self.upgrades < 18 {
             self.properties_classic = true;
+        }
+        // Abe (Dec 30): millimetres everywhere by default; settings
+        // saved with the old points default take millimetres, once.
+        if self.upgrades < 19 {
+            if self.outline_units == "pt" {
+                self.outline_units = "mm".into();
+            }
+            if self.text_units == "pt" {
+                self.text_units = "mm".into();
+            }
         }
         self.upgrades = self.upgrades.max(UPGRADES);
         self.migrate_ai();
