@@ -1153,6 +1153,7 @@ fn docker_tabs_shot() {
     let (fw, fh) = (1920usize, 1000usize);
     let tabs = [
         ("properties", crate::app::DockerTab::Properties),
+        ("properties_summary", crate::app::DockerTab::Properties),
         ("align", crate::app::DockerTab::AlignDistribute),
         ("contour", crate::app::DockerTab::Contour),
         ("corners", crate::app::DockerTab::Corners),
@@ -1166,6 +1167,10 @@ fn docker_tabs_shot() {
         app.show_welcome = false;
         app.show_dockers = true;
         app.docker_tab = tab;
+        if name == "properties_summary" {
+            // The Summary ("i") tab: the geometry rows live there now.
+            app.settings.properties_tab = "summary".into();
+        }
         // A selected rectangle, so the panels show their controls and
         // not the empty selection.
         let rect = app
