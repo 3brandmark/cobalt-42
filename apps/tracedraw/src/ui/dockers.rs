@@ -7709,7 +7709,9 @@ pub(crate) mod tests {
         app.show_dockers = true;
         app.docker_tab = DockerTab::Properties;
         // The Outline section closed, so the fill's rows are in view (the
-        // docker paints only what its scroll area shows).
+        // docker paints only what its scroll area shows). The mechanism
+        // test starts from the old all-open default.
+        app.settings.properties_closed.clear();
         toggle_section(&mut app, "outline");
         draw(&ctx, &mut app);
         let texts = painted_texts(&ctx, &mut app);
@@ -8494,6 +8496,9 @@ pub(crate) mod tests {
         app.select(vec![id]);
         app.show_dockers = true;
         app.docker_tab = DockerTab::Properties;
+        // The mechanism test starts from every section open (the fork's
+        // default now opens with the outline alone).
+        app.settings.properties_closed.clear();
         // What a rectangle shows.
         let shown = [
             "outline",
@@ -9007,6 +9012,9 @@ pub(crate) mod tests {
         app.select(vec![id]);
         app.show_dockers = true;
         app.docker_tab = DockerTab::Properties;
+        // The mechanism test starts from every section open (the fork's
+        // default now opens with the outline alone).
+        app.settings.properties_closed.clear();
         assert!(app.settings.properties_closed.is_empty());
         draw(&ctx, &mut app);
         toggle_section(&mut app, "fill");

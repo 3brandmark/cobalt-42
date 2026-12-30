@@ -1647,7 +1647,9 @@ pub struct Settings {
     #[serde(default = "default_recent_font_count")]
     pub recent_font_count: usize,
     /// The Properties docker's sections closed ("outline", "fill" ...).
-    #[serde(default)]
+    /// The fork's default closes everything but the outline, so the
+    /// docker opens with one section showing, as Corel's tabs do.
+    #[serde(default = "default_properties_closed")]
     pub properties_closed: Vec<String>,
     /// The Properties docker in its classic layout: one section at a
     /// time, picked by the tabs at the top, the outline in short rows.
@@ -2112,7 +2114,7 @@ pub fn default_desktop() -> [u8; 3] {
 }
 
 /// How many one-time upgrades `Settings::upgrade` knows.
-const UPGRADES: u32 = 16;
+const UPGRADES: u32 = 17;
 
 fn default_outline_units() -> String {
     "pt".into()
@@ -3656,6 +3658,24 @@ pub fn default_recent_font_count() -> usize {
     5
 }
 
+/// The Properties docker's sections closed on a first start: everything
+/// but the outline, so the docker opens with one section showing, as
+/// Corel's tabs do. The sections a selection lacks simply never show.
+pub fn default_properties_closed() -> Vec<String> {
+    [
+        "qr",
+        "fill",
+        "transparency",
+        "corners",
+        "effects",
+        "character",
+        "summary",
+    ]
+    .iter()
+    .map(|s| s.to_string())
+    .collect()
+}
+
 /// The documents the recent list keeps, by default (#4608).
 pub fn default_recent_documents() -> usize {
     10
@@ -4051,7 +4071,7 @@ impl Default for Settings {
             font_english_names: true,
             show_recent_fonts: true,
             recent_font_count: default_recent_font_count(),
-            properties_closed: Vec::new(),
+            properties_closed: default_properties_closed(),
             properties_classic: false,
             props_layer_effects: false,
             properties_tab: String::new(),
@@ -4403,6 +4423,13 @@ impl Settings {
         // turned off afterwards it stays off.
         if self.upgrades < 16 {
             self.treat_all_filled = true;
+        }
+        // The Properties docker used to open with every section at once;
+        // Corel shows one section at a time, so the fork's default now
+        // closes everything but the outline. Settings that never closed
+        // a section (the old empty default) take the new one, once.
+        if self.upgrades < 17 && self.properties_closed.is_empty() {
+            self.properties_closed = default_properties_closed();
         }
         self.upgrades = self.upgrades.max(UPGRADES);
         self.migrate_ai();
