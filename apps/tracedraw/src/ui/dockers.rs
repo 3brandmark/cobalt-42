@@ -2275,19 +2275,9 @@ fn properties(app: &mut App, ui: &mut Ui) {
         return;
     }
     let first = &shapes[0];
-    ui.strong(format!(
-        "{}{}",
-        kind_name(&first.kind),
-        if shapes.len() > 1 {
-            trf(
-                "docker.and_n_more",
-                &[("n", &(shapes.len() - 1).to_string())],
-            )
-        } else {
-            String::new()
-        }
-    ));
-    ui.separator();
+    // No object-type heading: Corel's docker shows the sections
+    // directly, and the status bar carries the selection's kind.
+    let _ = first;
     // A jump from elsewhere (F11 to the fill, the outline from the status
     // bar) opens that section.
     if let Some(i) = app.properties_open.take() {
