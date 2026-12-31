@@ -10,7 +10,7 @@ use crate::contour_tool::{blend_key, join_key, ContourDirection};
 use crate::i18n::tr;
 use crate::theme::Tokens;
 use crate::ui::field::NumField;
-use crate::ui::fill_tool_bars::color_pick;
+use crate::ui::fill_tool_bars::{color_pick, color_pick_w};
 use crate::ui::propbar::sep;
 use crate::ui::tips::RichTip;
 use egui::Ui;
@@ -55,28 +55,41 @@ fn corel_section(ui: &mut Ui, title: &str) {
     ui.add_space(3.0);
 }
 
-/// A row centred in the panel, as Corel stacks Steps and Offset and the
-/// swatches: measure the content, then pad each side equally.
-fn centred_row<R>(
+/// A Corel row: the label right-aligned in a shared column, the control
+/// flush after it, the whole block centred in the panel — so the Steps
+/// and Offset boxes (and the swatches) align exactly, as in Corel.
+fn corel_row<R>(
     ui: &mut Ui,
     label: &str,
-    content_after: f32,
+    col_w: f32,
+    control_w: f32,
     add: impl FnOnce(&mut Ui) -> R,
 ) -> R {
-    let g = ui.painter().layout_no_wrap(
-        label.to_string(),
-        egui::FontId::default(),
-        egui::Color32::WHITE,
-    );
-    let w = g.rect.width() + 2.0 + content_after;
-    let pad = ((ui.available_width() - w) / 2.0).max(0.0);
+    let block = col_w + 2.0 + control_w;
+    let pad = ((ui.available_width() - block) / 2.0).max(0.0);
     ui.horizontal(|ui| {
         ui.add_space(pad);
-        ui.label(label);
+        // The label right-aligned in its column, so the controls after
+        // it line up exactly whatever the label's width.
+        ui.allocate_ui_with_layout(
+            egui::vec2(col_w, ui.text_style_height(&egui::TextStyle::Body)),
+            egui::Layout::right_to_left(egui::Align::Center),
+            |ui| {
+                ui.label(label);
+            },
+        );
         ui.add_space(2.0);
         add(ui)
     })
     .inner
+}
+
+/// The width of a label in the panel's font.
+fn label_w(ui: &mut Ui, s: &str) -> f32 {
+    ui.painter()
+        .layout_no_wrap(s.to_string(), egui::FontId::default(), egui::Color32::WHITE)
+        .rect
+        .width()
 }
 
 /// The Contour docker's panel, laid out as the Corel docker: a
@@ -112,15 +125,21 @@ pub fn contour_docker(app: &mut App, ui: &mut Ui) {
             }
         }
     });
-    // Steps and Offset, one above the other, centred, as Corel stacks them.
-    centred_row(ui, &tr("docker.steps"), 52.0, |ui| {
+    // Steps and Offset, one above the other, centred, as Corel stacks
+    // them — a little air below the direction buttons, one shared label
+    // column, and boxes of one width so they align exactly.
+    ui.add_space(8.0);
+    let steps_col = label_w(ui, &tr("docker.steps"))
+        .max(label_w(ui, &tr("docker.offset")))
+        + 6.0;
+    corel_row(ui, &tr("docker.steps"), steps_col, 76.0, |ui| {
         let mut n = s.steps as f64;
         if ui
             .add(
                 NumField::new(&mut n)
                     .range(1.0..=999.0)
                     .length_decimals(0)
-                    .width(52.0),
+                    .width(76.0),
             )
             .changed()
         {
@@ -128,7 +147,7 @@ pub fn contour_docker(app: &mut App, ui: &mut Ui) {
             changed = true;
         }
     });
-    centred_row(ui, &tr("docker.offset"), 76.0, |ui| {
+    corel_row(ui, &tr("docker.offset"), steps_col, 76.0, |ui| {
         let mut o = app.units.world_from_mm(s.offset);
         if ui
             .add(
@@ -183,35 +202,46 @@ pub fn contour_docker(app: &mut App, ui: &mut Ui) {
         .selected_shapes()
         .iter()
         .any(|sh| matches!(sh.fill, tracedraw_core::Fill::Fountain(_)));
-    centred_row(ui, &tr("docker.outline"), 36.0, |ui| {
-        changed |= color_pick(
+    // Corel's swatches: one width, labels right-aligned in a shared
+    // column, the block centred.
+    let mut sw_col = label_w(ui, &tr("docker.outline"))
+        .max(label_w(ui, &tr("docker.fill")))
+        + 6.0;
+    if fountain {
+        sw_col = sw_col.max(label_w(ui, &tr("contour.last_fill_color")) + 6.0);
+    }
+    corel_row(ui, &tr("docker.outline"), sw_col, 60.0, |ui| {
+        changed |= color_pick_w(
             ui,
             &palette,
             "contour_outline_to",
             &mut s.outline_to,
             &tr("docker.outline_color"),
             true,
+            60.0,
         );
     });
-    centred_row(ui, &tr("docker.fill"), 36.0, |ui| {
-        changed |= color_pick(
+    corel_row(ui, &tr("docker.fill"), sw_col, 60.0, |ui| {
+        changed |= color_pick_w(
             ui,
             &palette,
             "contour_fill_to",
             &mut s.fill_to,
             &tr("docker.fill_color"),
             true,
+            60.0,
         );
     });
     if fountain {
-        centred_row(ui, &tr("contour.last_fill_color"), 36.0, |ui| {
-            changed |= color_pick(
+        corel_row(ui, &tr("contour.last_fill_color"), sw_col, 60.0, |ui| {
+            changed |= color_pick_w(
                 ui,
                 &palette,
                 "contour_fill_end_to",
                 &mut s.fill_end_to,
                 &tr("contour.last_fill_color"),
                 true,
+                60.0,
             );
         });
     }

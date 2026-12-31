@@ -40,8 +40,22 @@ pub fn color_pick(
     tip: &str,
     enabled: bool,
 ) -> bool {
+    color_pick_w(ui, palette, id_salt, color, tip, enabled, 36.0)
+}
+
+/// [`color_pick`] with a chosen width, as the Corel docker's wider
+/// contour swatches are.
+pub fn color_pick_w(
+    ui: &mut Ui,
+    palette: &[(String, Color)],
+    id_salt: &str,
+    color: &mut Color,
+    tip: &str,
+    enabled: bool,
+    w: f32,
+) -> bool {
     let (rect, resp) = ui.allocate_exact_size(
-        vec2(36.0, 22.0),
+        vec2(w, 22.0),
         if enabled {
             Sense::click()
         } else {
@@ -52,7 +66,7 @@ pub fn color_pick(
     if enabled && resp.hovered() {
         painter.rect_filled(rect, 2.0, crate::theme::Tokens::hovered_row());
     }
-    let swatch = Rect::from_min_size(rect.min + vec2(3.0, 4.0), vec2(20.0, 14.0));
+    let swatch = Rect::from_min_size(rect.min + vec2(3.0, 4.0), vec2((w - 16.0).max(8.0), 14.0));
     painter.rect_filled(swatch, 0.0, rgb32(*color));
     painter.rect_stroke(
         swatch,
