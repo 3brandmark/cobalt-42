@@ -527,7 +527,13 @@ fn swatch_border(rgb: [u8; 3], bar: Color32) -> Color32 {
 
 /// A colour swatch that opens the picker. True when the colour changed.
 pub fn color_button(ui: &mut Ui, c: &mut Color) -> bool {
-    let (swatch, resp) = ui.allocate_exact_size(Vec2::new(40.0, 18.0), Sense::click());
+    color_button_w(ui, c, 40.0)
+}
+
+/// [`color_button`] at a chosen width, as the Corel docker's wide
+/// line-colour button is.
+pub fn color_button_w(ui: &mut Ui, c: &mut Color, w: f32) -> bool {
+    let (swatch, resp) = ui.allocate_exact_size(Vec2::new(w, 18.0), Sense::click());
     let resp = resp.rich_tip(crate::ui::tips::keyed("color_picker.button"));
     let id = resp.id.with("color_picker");
     paint_swatch(ui.painter(), swatch, c.to_rgb8());

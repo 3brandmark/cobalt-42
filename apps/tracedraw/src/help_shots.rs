@@ -1156,6 +1156,7 @@ fn docker_tabs_shot() {
         ("properties_summary", crate::app::DockerTab::Properties),
         ("properties_fill", crate::app::DockerTab::Properties),
         ("properties_fountain", crate::app::DockerTab::Properties),
+        ("properties_outline", crate::app::DockerTab::Properties),
         ("align", crate::app::DockerTab::AlignDistribute),
         ("contour", crate::app::DockerTab::Contour),
         ("corners", crate::app::DockerTab::Corners),
@@ -1175,6 +1176,9 @@ fn docker_tabs_shot() {
         }
         if name == "properties_fill" || name == "properties_fountain" {
             app.settings.properties_tab = "fill".into();
+        }
+        if name == "properties_outline" {
+            app.settings.properties_tab = "outline".into();
         }
         // A selected rectangle, so the panels show their controls and
         // not the empty selection.

@@ -1744,6 +1744,9 @@ fn color_row(ui: &mut Ui, label: &str, c: &mut Color) -> bool {
 /// [`color_row`] for objects whose colours differ when `mixed`: no colour
 /// is shown, and the one picked goes to all of them.
 fn color_row_mixed(ui: &mut Ui, label: &str, c: &mut Color, mixed: bool) -> bool {
+    // The Outline section's wide Corel-style button; elsewhere the small
+    // swatch with its description.
+    let wide = wide_colour(ui.ctx()) && !mixed;
     ui.horizontal(|ui| {
         // The label in the sections' label column, as the other rows.
         let before = ui.cursor().min.x;
@@ -1755,6 +1758,10 @@ fn color_row_mixed(ui: &mut Ui, label: &str, c: &mut Color, mixed: bool) -> bool
         // The picker opens beside the swatch and keeps the colour's
         // model.
         let before = ui.cursor().min;
+        if wide {
+            let w = ui.available_width().max(40.0);
+            return crate::ui::color_picker::color_button_w(ui, c, w);
+        }
         let ch = crate::ui::color_picker::color_button(ui, c);
         let swatch = egui::Rect::from_min_size(before, egui::vec2(40.0, 18.0));
         if mixed {
@@ -5537,11 +5544,14 @@ fn outline_editor_mixed(
             FillMix::default()
         };
         let mut paint_touched = Vec::new();
+        // The uniform colour as Corel's wide line-colour button.
+        set_wide_colour(ui.ctx(), Some(true));
         let edited = ui
             .push_id("outline_paint", |ui| {
                 fill_editor_mixed(ui, &mut paint, &paint_mix, &mut paint_touched, None)
             })
             .inner;
+        set_wide_colour(ui.ctx(), None);
         if edited {
             changed = true;
             touched.push(StrokeField::Paint);
@@ -6019,6 +6029,21 @@ fn compact_outline(ctx: &egui::Context) -> Option<bool> {
 
 fn set_compact_outline(ctx: &egui::Context, v: Option<bool>) {
     ctx.data_mut(|d| d.insert_temp(compact_outline_id(), v));
+}
+
+/// While set, the uniform colour row draws Corel's wide line-colour
+/// button instead of the small swatch (the Outline section sets it).
+fn wide_colour_id() -> egui::Id {
+    egui::Id::new("properties_wide_colour")
+}
+
+fn wide_colour(ctx: &egui::Context) -> bool {
+    ctx.data(|d| d.get_temp::<bool>(wide_colour_id()))
+        .unwrap_or(false)
+}
+
+fn set_wide_colour(ctx: &egui::Context, v: Option<bool>) {
+    ctx.data_mut(|d| d.insert_temp(wide_colour_id(), v));
 }
 
 /// Whether `s`, or anything in it, is an open line: what has line ends

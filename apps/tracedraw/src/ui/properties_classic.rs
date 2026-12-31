@@ -191,9 +191,13 @@ pub(super) fn title(ui: &mut Ui, text: &str) {
 }
 
 /// A swatch button of the outline's paint: its colour, or a red slash
-/// for none; `mixed` draws it empty.
+/// for none; `mixed` draws it empty. As the Corel docker's wide
+/// line-colour button, it spans the row.
 fn paint_swatch(ui: &mut Ui, paint: Option<&Fill>, mixed: bool) -> egui::Response {
-    let (rect, resp) = ui.allocate_exact_size(egui::vec2(58.0, 24.0), egui::Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(
+        egui::vec2(ui.available_width().max(58.0), 24.0),
+        egui::Sense::click(),
+    );
     crate::theme::paint_icon_button(ui.painter(), rect, resp.hovered(), false);
     let p = ui.painter();
     let sw = egui::Rect::from_min_max(
