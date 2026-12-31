@@ -2116,7 +2116,7 @@ pub fn default_desktop() -> [u8; 3] {
 }
 
 /// How many one-time upgrades `Settings::upgrade` knows.
-const UPGRADES: u32 = 20;
+const UPGRADES: u32 = 21;
 
 fn default_outline_units() -> String {
     // Abe (Dec 30): everything in millimetres by default.
@@ -4028,8 +4028,9 @@ impl Default for Settings {
             object_size_live: false,
             docker_tabs_icons_only: false,
             grid_presets: Vec::new(),
-            // Fork: dark is the default theme.
-            theme: crate::theme::Theme::Dark.id().to_string(),
+            // Fork: medium_dark is the default theme (Abe, Dec 31): the
+            // darkest panels blended with the fields.
+            theme: crate::theme::Theme::MediumDark.id().to_string(),
             bars: crate::ui::bars::BarLayout::default(),
             bar_items: std::collections::BTreeMap::new(),
             context_menus: ContextMenuPreferences::default(),
@@ -4434,6 +4435,14 @@ impl Settings {
                 self.tools.contour.offset = 2.54;
             }
         }
+        // Fork: medium_dark became the default theme (Abe, Dec 31). The
+        // saved dark came from the old default, so it migrates once; a
+        // dark picked afterwards stays dark.
+        if self.upgrades < 21 {
+            if self.theme == "dark" {
+                self.theme = crate::theme::Theme::MediumDark.id().to_string();
+            }
+        }
         self.upgrades = self.upgrades.max(UPGRADES);
         self.migrate_ai();
         migrate_command_keys(&mut self.shortcuts);
@@ -4506,7 +4515,7 @@ impl Settings {
     /// as it was for them and for the tests.
     pub fn first_run() -> Settings {
         Settings {
-            theme: crate::theme::Theme::Dark.id().to_string(),
+            theme: crate::theme::Theme::MediumDark.id().to_string(),
             colored_icons: true,
             ..Settings::default()
         }
@@ -4967,11 +4976,11 @@ mod tests {
     /// saved before, the light theme or none picked, are read as they
     /// were.
     #[test]
-    fn a_new_install_starts_dark_with_coloured_icons_and_saved_ones_stay() {
+    fn a_new_install_starts_medium_dark_with_coloured_icons_and_saved_ones_stay() {
         let s = Settings::first_run();
-        assert_eq!(s.theme, "dark");
+        assert_eq!(s.theme, "medium_dark");
         assert!(s.colored_icons);
-        assert_eq!(effective_theme_with(&s, crate::system_prefs::SystemPrefs::default()), "dark");
+        assert_eq!(effective_theme_with(&s, crate::system_prefs::SystemPrefs::default()), "medium_dark");
         let saved = Settings {
             theme: "light".into(),
             ..Settings::default()
@@ -4980,8 +4989,8 @@ mod tests {
         assert_eq!(back.theme, "light");
         assert!(!back.colored_icons);
         let none: Settings = serde_json::from_str(&serde_json::to_string(&Settings::default()).expect("json")).expect("read");
-        // Fork: the default theme is dark.
-        assert_eq!(none.theme, "dark");
+        // Fork: the default theme is medium_dark (Abe, Dec 31).
+        assert_eq!(none.theme, "medium_dark");
         assert!(!none.colored_icons);
     }
 
