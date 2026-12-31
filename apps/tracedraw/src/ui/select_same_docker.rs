@@ -129,6 +129,8 @@ pub fn select_same(app: &mut App, ui: &mut Ui) {
                     ui.label(RichText::new(tr("same.reference")).font(crate::theme::bold(13.0)));
                     let summary = if references == 0 {
                         tr("same.empty")
+                    } else if references == 1 {
+                        trf("same.reference_count_one", &[("n", &references.to_string())])
                     } else {
                         trf("same.reference_count", &[("n", &references.to_string())])
                     };

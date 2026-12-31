@@ -1162,6 +1162,7 @@ fn docker_tabs_shot() {
         ("corners", crate::app::DockerTab::Corners),
         ("find", crate::app::DockerTab::FindReplace),
         ("objects", crate::app::DockerTab::Objects),
+        ("select_same", crate::app::DockerTab::SelectSame),
     ];
     for (name, tab) in tabs {
         let mut sh = Shooter::new();
@@ -1210,6 +1211,34 @@ fn docker_tabs_shot() {
                 tracedraw_core::Color::cmyk_pct(0.0, 100.0, 0.0, 0.0),
                 0.0,
             ));
+        }
+        if name == "select_same" {
+            // A reference with a fill and outline, and two more shapes
+            // sharing the fill, so the docker shows real matches.
+            app.apply_fill(tracedraw_core::Fill::Solid(
+                tracedraw_core::Color::cmyk_pct(0.0, 85.0, 85.0, 20.0),
+            ));
+            app.apply_outline_color(Some(tracedraw_core::Color::cmyk_pct(
+                0.0, 0.0, 0.0, 100.0,
+            )));
+            app.select(vec![]);
+            for at in [
+                tracedraw_core::geometry::Rect::new(200.0, 130.0, 280.0, 190.0),
+                tracedraw_core::geometry::Rect::new(320.0, 240.0, 400.0, 300.0),
+            ] {
+                let s = app
+                    .new_shape(tracedraw_core::ShapeKind::Rect {
+                        rect: at,
+                        radius: 0.0,
+                        corners: None,
+                    })
+                    .expect("rect");
+                app.select(vec![s]);
+                app.apply_fill(tracedraw_core::Fill::Solid(
+                    tracedraw_core::Color::cmyk_pct(0.0, 85.0, 85.0, 20.0),
+                ));
+            }
+            app.select(vec![rect]);
         }
         let mut canvas = None;
         for _ in 0..3 {
