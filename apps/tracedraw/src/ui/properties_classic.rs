@@ -530,6 +530,14 @@ pub(super) fn outline_editor(
         let dash_mixed = mix.has(StrokeField::Dash);
         let (rect, resp) = ui.allocate_exact_size(egui::vec2(160.0, 22.0), egui::Sense::click());
         crate::theme::paint_icon_button(ui.painter(), rect, resp.hovered(), false);
+        // A box, as in Corel: the same border as the colour and width
+        // boxes above.
+        ui.painter().rect_stroke(
+            rect,
+            2.0,
+            egui::Stroke::new(1.0, Tokens::control_border()),
+            egui::StrokeKind::Inside,
+        );
         if !dash_mixed {
             crate::ui::line_style::paint_dash(
                 ui.painter(),
