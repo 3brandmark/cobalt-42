@@ -193,6 +193,14 @@ pub struct ContourSettings {
     /// -1 to 1.
     pub accel_objects: f64,
     pub accel_colors: f64,
+    /// Keep the two accelerations equal while one is dragged, as the
+    /// Corel docker's Link acceleration checkbox does.
+    #[serde(default = "link_accel_default")]
+    pub link_accel: bool,
+}
+
+fn link_accel_default() -> bool {
+    true
 }
 
 impl Default for ContourSettings {
@@ -208,6 +216,7 @@ impl Default for ContourSettings {
             fill_end_to: Color::WHITE,
             accel_objects: 0.0,
             accel_colors: 0.0,
+            link_accel: true,
         }
     }
 }

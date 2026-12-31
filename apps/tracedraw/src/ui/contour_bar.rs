@@ -36,6 +36,192 @@ fn accel(ui: &mut Ui, key: &str, v: &mut f64) -> bool {
     r.changed()
 }
 
+/// The Contour docker's panel, laid out as the Corel docker: a
+/// "Contour alignment" section with the direction buttons and the Steps
+/// and Offset spinners beside them, a "Corner" section of three buttons,
+/// a "Color blend" section of three buttons over the Outline and Fill
+/// swatches, an "Acceleration" section with the two sliders and the Link
+/// acceleration checkbox, and a single Apply. The property bar keeps its
+/// own compact rows.
+pub fn contour_docker(app: &mut App, ui: &mut Ui) {
+    use crate::ui::docker_form;
+    use crate::ui::outline_pen::Pic;
+    app.sync_contour_settings();
+    let focus_before = ui.memory(|m| m.focused());
+    let palette = app.palette.clone();
+    let mut s = app.contour;
+    let mut changed = false;
+    docker_form::begin_page(ui);
+
+    docker_form::section(ui, Some(&tr("docker.contour_alignment")));
+    ui.horizontal_wrapped(|ui| {
+        for d in ContourDirection::ALL {
+            if ui
+                .iselectable(s.direction == d, d.key())
+                .rich_tip(crate::ui::tips::keyed(d.key()))
+                .clicked()
+                && s.direction != d
+            {
+                s.direction = d;
+                changed = true;
+            }
+        }
+        ui.add_space(8.0);
+        ui.label(tr("docker.steps"));
+        let mut n = s.steps as f64;
+        if ui
+            .add(
+                NumField::new(&mut n)
+                    .range(1.0..=999.0)
+                    .length_decimals(0)
+                    .width(52.0),
+            )
+            .changed()
+        {
+            s.steps = n.round().clamp(1.0, 999.0) as u32;
+            changed = true;
+        }
+        ui.add_space(4.0);
+        ui.label(tr("docker.offset"));
+        let mut o = app.units.world_from_mm(s.offset);
+        if ui
+            .add(
+                NumField::new(&mut o)
+                    .range(0.0..=app.units.world_from_mm(1000.0))
+                    .length_decimals(app.settings.precision.min(10) as usize)
+                    .unit_mm(app.units.world_to_mm(1.0))
+                    .length_step(app.units.world_to_mm(1.0))
+                    .suffix(format!(" {}", app.units.short()))
+                    .width(76.0),
+            )
+            .changed()
+        {
+            s.offset = app.units.world_to_mm(o);
+            changed = true;
+        }
+    });
+
+    docker_form::section(ui, Some(&tr("docker.corner")));
+    ui.horizontal(|ui| {
+        for (j, pic, key) in [
+            (Join::Miter, Pic::JoinMiter, "docker.join_miter"),
+            (Join::Round, Pic::JoinRound, "docker.join_round"),
+            (Join::Bevel, Pic::JoinBevel, "docker.join_bevel"),
+        ] {
+            if crate::ui::outline_pen::pic_button_tipped(ui, pic, s.corners == j, true, &tr(key))
+                && s.corners != j
+            {
+                s.corners = j;
+                changed = true;
+            }
+        }
+    });
+
+    docker_form::section(ui, Some(&tr("docker.color_blend")));
+    ui.horizontal(|ui| {
+        for b in 0..3u8 {
+            if ui
+                .selectable_label(s.color_blend == b, tr(blend_key(b)))
+                .clicked()
+                && s.color_blend != b
+            {
+                s.color_blend = b;
+                changed = true;
+            }
+        }
+    });
+    ui.horizontal(|ui| {
+        ui.label(tr("docker.outline"));
+        changed |= color_pick(
+            ui,
+            &palette,
+            "contour_outline_to",
+            &mut s.outline_to,
+            &tr("docker.outline_color"),
+            true,
+        );
+        ui.add_space(6.0);
+        ui.label(tr("docker.fill"));
+        changed |= color_pick(
+            ui,
+            &palette,
+            "contour_fill_to",
+            &mut s.fill_to,
+            &tr("docker.fill_color"),
+            true,
+        );
+        ui.add_space(6.0);
+        // The end of a fountain fill (#1265): only fountain-filled
+        // objects use it, their steps keeping the fountain.
+        changed |= color_pick(
+            ui,
+            &palette,
+            "contour_fill_end_to",
+            &mut s.fill_end_to,
+            &tr("contour.last_fill_color"),
+            true,
+        );
+    });
+
+    docker_form::section(ui, Some(&tr("docker.acceleration")));
+    let mut obj = (s.accel_objects * 100.0).round() as i32;
+    let obj_changed = docker_form::row(ui, &tr("docker.object"), |ui| {
+        ui.add(crate::ui::Slider::new(&mut obj, -100..=100).suffix(" %"))
+            .changed()
+    });
+    if obj_changed {
+        s.accel_objects = obj as f64 / 100.0;
+        changed = true;
+    }
+    let mut col = (s.accel_colors * 100.0).round() as i32;
+    let col_changed = docker_form::row(ui, &tr("docker.color"), |ui| {
+        ui.add(crate::ui::Slider::new(&mut col, -100..=100).suffix(" %"))
+            .changed()
+    });
+    if col_changed {
+        s.accel_colors = col as f64 / 100.0;
+        changed = true;
+    }
+    // Linked, the two accelerations stay equal while one is dragged.
+    if s.link_accel && (obj_changed || col_changed) {
+        if obj_changed {
+            s.accel_colors = s.accel_objects;
+        } else {
+            s.accel_objects = s.accel_colors;
+        }
+    }
+    docker_form::indented(ui, |ui| {
+        ui.checkbox(&mut s.link_accel, tr("docker.blend_link_accel"));
+    });
+
+    let bare = has_bare(app);
+    if docker_form::wide_button(
+        ui,
+        "docker.apply",
+        bare,
+        &crate::ui::tips::pair("docker.apply", "contour.apply_desc"),
+    ) {
+        app.add_contour();
+    }
+    if app.selection.is_empty() {
+        docker_form::indented(ui, |ui| {
+            crate::ui::propbar::bar_hint(ui, tr("toolbar.contour_hint"));
+        });
+    }
+
+    if changed {
+        app.contour = s;
+        app.apply_contour_settings();
+    }
+    let entered = focus_before.is_some()
+        && ui.memory(|m| m.focused()).is_none()
+        && ui.input(|i| i.key_pressed(egui::Key::Enter));
+    if entered {
+        apply_on_enter(app);
+    }
+    docker_form::end_page(ui);
+}
+
 /// The controls, a group to a row.
 pub fn contour_controls(app: &mut App, ui: &mut Ui) {
     contour_controls_in(app, ui, false);
