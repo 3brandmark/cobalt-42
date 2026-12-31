@@ -207,8 +207,8 @@ impl Default for ContourSettings {
     fn default() -> Self {
         ContourSettings {
             direction: ContourDirection::Outside,
-            steps: 3,
-            offset: 2.0,
+            steps: 1,
+            offset: 2.54,
             corners: Join::Miter,
             color_blend: 0,
             fill_to: Color::WHITE,
@@ -947,6 +947,8 @@ mod tests {
     fn a_drag_draws_a_live_contour() {
         let mut app = App::headless();
         let id = square(&mut app);
+        app.contour.steps = 3;
+        app.contour.offset = 2.0;
         let steps = app.engine.history_labels().0.len();
         // From the edge outward by 6 mm: outside, 3 steps of 2 mm.
         assert!(app.begin_contour(Point::new(19.0, 10.0)));
@@ -1129,6 +1131,8 @@ mod tests {
         let id = square(&mut app);
         app.tool = crate::tools::Tool::Contour;
         app.select(vec![id]);
+        app.contour.steps = 3;
+        app.contour.offset = 2.0;
         app.add_contour();
         // Outside, 3 steps of 2 mm: from (20, 10) to (26, 10), the steps
         // handle at (22, 10).
@@ -1329,7 +1333,7 @@ mod tests {
             accel_colors: 0.0,
         });
         assert_eq!(s.direction, ContourDirection::Inside);
-        assert_eq!((s.steps, s.offset, s.color_blend), (999, 2.0, 2));
+        assert_eq!((s.steps, s.offset, s.color_blend), (999, 2.54, 2));
         assert_eq!((s.corners, s.accel_objects), (Join::Round, 1.0));
     }
 }

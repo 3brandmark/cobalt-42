@@ -51,6 +51,8 @@ pub fn contour_docker(app: &mut App, ui: &mut Ui) {
     let palette = app.palette.clone();
     let mut s = app.contour;
     let mut changed = false;
+    // An even rhythm between the rows, as the Corel docker keeps.
+    ui.spacing_mut().item_spacing.y = 6.0;
     docker_form::begin_page(ui);
 
     docker_form::section(ui, Some(&tr("docker.contour_alignment")));
@@ -68,6 +70,7 @@ pub fn contour_docker(app: &mut App, ui: &mut Ui) {
         }
         ui.add_space(8.0);
         ui.label(tr("docker.steps"));
+        ui.add_space(2.0);
         let mut n = s.steps as f64;
         if ui
             .add(
@@ -81,8 +84,9 @@ pub fn contour_docker(app: &mut App, ui: &mut Ui) {
             s.steps = n.round().clamp(1.0, 999.0) as u32;
             changed = true;
         }
-        ui.add_space(4.0);
+        ui.add_space(8.0);
         ui.label(tr("docker.offset"));
+        ui.add_space(2.0);
         let mut o = app.units.world_from_mm(s.offset);
         if ui
             .add(
@@ -132,6 +136,7 @@ pub fn contour_docker(app: &mut App, ui: &mut Ui) {
     });
     ui.horizontal(|ui| {
         ui.label(tr("docker.outline"));
+        ui.add_space(2.0);
         changed |= color_pick(
             ui,
             &palette,
@@ -140,8 +145,9 @@ pub fn contour_docker(app: &mut App, ui: &mut Ui) {
             &tr("docker.outline_color"),
             true,
         );
-        ui.add_space(6.0);
+        ui.add_space(8.0);
         ui.label(tr("docker.fill"));
+        ui.add_space(2.0);
         changed |= color_pick(
             ui,
             &palette,
@@ -195,12 +201,18 @@ pub fn contour_docker(app: &mut App, ui: &mut Ui) {
     });
 
     let bare = has_bare(app);
-    if docker_form::wide_button(
-        ui,
-        "docker.apply",
-        bare,
-        &crate::ui::tips::pair("docker.apply", "contour.apply_desc"),
-    ) {
+    // Corel's Apply: full width, plain centred label.
+    ui.add_space(6.0);
+    let w = docker_form::fit_w(ui, f32::INFINITY);
+    if ui
+        .add_sized(
+            egui::vec2(w, 26.0),
+            egui::Button::new(tr("docker.apply")),
+        )
+        .on_hover_text(crate::ui::tips::pair("docker.apply", "contour.apply_desc"))
+        .clicked()
+        && bare
+    {
         app.add_contour();
     }
     if app.selection.is_empty() {

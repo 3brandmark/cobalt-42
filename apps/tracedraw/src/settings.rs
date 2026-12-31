@@ -2116,7 +2116,7 @@ pub fn default_desktop() -> [u8; 3] {
 }
 
 /// How many one-time upgrades `Settings::upgrade` knows.
-const UPGRADES: u32 = 19;
+const UPGRADES: u32 = 20;
 
 fn default_outline_units() -> String {
     // Abe (Dec 30): everything in millimetres by default.
@@ -4423,6 +4423,15 @@ impl Settings {
             }
             if self.text_units == "pt" {
                 self.text_units = "mm".into();
+            }
+        }
+        // Abe (Dec 31): Corel's contour defaults are 1 step of 2.54 mm;
+        // settings still on the old fork defaults (3 of 2 mm) take the
+        // Corel ones, once. Chosen values stay untouched.
+        if self.upgrades < 20 {
+            if self.tools.contour.steps == 3 && self.tools.contour.offset == 2.0 {
+                self.tools.contour.steps = 1;
+                self.tools.contour.offset = 2.54;
             }
         }
         self.upgrades = self.upgrades.max(UPGRADES);
