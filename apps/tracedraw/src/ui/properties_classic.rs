@@ -191,13 +191,10 @@ pub(super) fn title(ui: &mut Ui, text: &str) {
 }
 
 /// A swatch button of the outline's paint: its colour, or a red slash
-/// for none; `mixed` draws it empty. As the Corel docker's wide
-/// line-colour button, it spans the row.
+/// for none; `mixed` draws it empty. The same size and column as the
+/// width box beside it, as in the Corel docker.
 fn paint_swatch(ui: &mut Ui, paint: Option<&Fill>, mixed: bool) -> egui::Response {
-    let (rect, resp) = ui.allocate_exact_size(
-        egui::vec2(ui.available_width().max(58.0), 24.0),
-        egui::Sense::click(),
-    );
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(80.0, 22.0), egui::Sense::click());
     crate::theme::paint_icon_button(ui.painter(), rect, resp.hovered(), false);
     let p = ui.painter();
     let sw = egui::Rect::from_min_max(
@@ -571,7 +568,7 @@ pub(super) fn outline_editor(
                 }
             });
         if ui
-            .small_button("•••")
+            .add_sized(egui::vec2(26.0, 22.0), egui::Button::new("•••"))
             .rich_tip(crate::ui::tips::keyed("docker.edit_line_style"))
             .clicked()
         {
@@ -651,7 +648,7 @@ pub(super) fn outline_editor(
                             .speed(0.5)
                             .max_decimals(1)
                             .suffix("°")
-                            .width(70.0)
+                            .width(80.0)
                             .mixed(mix.has(StrokeField::MiterLimit)),
                     )
                     .rich_tip(tr("docker.miter_limit_tip"))
@@ -773,7 +770,7 @@ pub(super) fn outline_editor(
                     changed = true;
                 }
                 if ui
-                    .small_button("•••")
+                    .add_sized(egui::vec2(26.0, 22.0), egui::Button::new("•••"))
                     .rich_tip(crate::ui::tips::keyed("arrowhead_editor.edit"))
                     .clicked()
                 {

@@ -1179,6 +1179,11 @@ fn docker_tabs_shot() {
         }
         if name == "properties_outline" {
             app.settings.properties_tab = "outline".into();
+            // An outlined rectangle, so the section shows its colour
+            // and width rows as they are in use.
+            app.apply_outline_color(Some(tracedraw_core::Color::cmyk_pct(
+                0.0, 0.0, 0.0, 100.0,
+            )));
         }
         // A selected rectangle, so the panels show their controls and
         // not the empty selection.
