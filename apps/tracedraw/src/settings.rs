@@ -2116,7 +2116,7 @@ pub fn default_desktop() -> [u8; 3] {
 }
 
 /// How many one-time upgrades `Settings::upgrade` knows.
-const UPGRADES: u32 = 21;
+const UPGRADES: u32 = 22;
 
 fn default_outline_units() -> String {
     // Abe (Dec 30): everything in millimetres by default.
@@ -4441,6 +4441,22 @@ impl Settings {
         if self.upgrades < 21 {
             if self.theme == "dark" {
                 self.theme = crate::theme::Theme::MediumDark.id().to_string();
+            }
+        }
+        // Fork: Select Same replaced Find & Replace in the default strip
+        // (Abe, Dec 31); a saved strip carrying the old one swaps once.
+        if self.upgrades < 22 {
+            if let Some(d) = self.dockers.as_mut() {
+                if let Some(i) = d
+                    .open
+                    .iter()
+                    .position(|k| k == "docker.find_replace")
+                {
+                    d.open[i] = "docker.select_same".to_string();
+                }
+                if d.front == "docker.find_replace" {
+                    d.front = "docker.select_same".to_string();
+                }
             }
         }
         self.upgrades = self.upgrades.max(UPGRADES);
