@@ -3447,14 +3447,15 @@ impl DockerTab {
     /// Dockers shown in the tab strip by default (the rest open from menus).
     pub fn default_strip() -> Vec<DockerTab> {
         // Fork (Abe, Dec 30): the Corel set, in his order — Properties,
-        // Align & Distribute, Contour, Corners, Find & Replace, Objects.
-        // Hints is not a default docker.
+        // Align & Distribute, Contour, Corners, Select Same, Objects.
+        // Hints is not a default docker. Find & Replace is not: Abe
+        // (Dec 31) wants Select Same in its place.
         vec![
             DockerTab::Properties,
             DockerTab::AlignDistribute,
             DockerTab::Contour,
             DockerTab::Corners,
-            DockerTab::FindReplace,
+            DockerTab::SelectSame,
             DockerTab::Objects,
         ]
     }

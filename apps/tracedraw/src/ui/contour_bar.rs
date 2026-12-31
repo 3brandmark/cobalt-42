@@ -141,6 +141,7 @@ pub fn contour_docker(app: &mut App, ui: &mut Ui) {
                     .length_decimals(0)
                     .width(76.0),
             )
+            .rich_tip(crate::ui::tips::keyed("docker.contour_steps_tip"))
             .changed()
         {
             s.steps = n.round().clamp(1.0, 999.0) as u32;
@@ -159,6 +160,7 @@ pub fn contour_docker(app: &mut App, ui: &mut Ui) {
                     .suffix(format!(" {}", app.units.short()))
                     .width(76.0),
             )
+            .rich_tip(crate::ui::tips::keyed("docker.contour_offset_tip"))
             .changed()
         {
             s.offset = app.units.world_to_mm(o);
@@ -187,6 +189,7 @@ pub fn contour_docker(app: &mut App, ui: &mut Ui) {
         for b in 0..3u8 {
             if ui
                 .selectable_label(s.color_blend == b, tr(blend_key(b)))
+                .rich_tip(crate::ui::tips::pair(blend_key(b), "docker.blend_direction_tip"))
                 .clicked()
                 && s.color_blend != b
             {
@@ -253,6 +256,7 @@ pub fn contour_docker(app: &mut App, ui: &mut Ui) {
     let mut obj = (s.accel_objects * 100.0).round() as i32;
     let obj_changed = ui
         .add(crate::ui::Slider::new(&mut obj, -100..=100).suffix(" %"))
+        .rich_tip(crate::ui::tips::keyed("docker.object_acceleration"))
         .changed();
     if obj_changed {
         s.accel_objects = obj as f64 / 100.0;
@@ -262,6 +266,7 @@ pub fn contour_docker(app: &mut App, ui: &mut Ui) {
     let mut col = (s.accel_colors * 100.0).round() as i32;
     let col_changed = ui
         .add(crate::ui::Slider::new(&mut col, -100..=100).suffix(" %"))
+        .rich_tip(crate::ui::tips::keyed("docker.color_acceleration"))
         .changed();
     if col_changed {
         s.accel_colors = col as f64 / 100.0;
@@ -275,7 +280,8 @@ pub fn contour_docker(app: &mut App, ui: &mut Ui) {
             s.accel_objects = s.accel_colors;
         }
     }
-    ui.checkbox(&mut s.link_accel, tr("docker.blend_link_accel"));
+    ui.checkbox(&mut s.link_accel, tr("docker.blend_link_accel"))
+        .rich_tip(crate::ui::tips::keyed("docker.blend_link_accel"));
 
     let bare = has_bare(app);
     // Corel's Apply: full width, plain centred label.
