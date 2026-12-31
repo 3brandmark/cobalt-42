@@ -36,6 +36,49 @@ fn accel(ui: &mut Ui, key: &str, v: &mut f64) -> bool {
     r.changed()
 }
 
+/// A section of the Corel docker: a visible rule, the bold title, then
+/// the rows. The shared docker_form rule is too faint to read on a dark
+/// panel; Corel's line is subtle but clear.
+fn corel_section(ui: &mut Ui, title: &str) {
+    ui.add_space(4.0);
+    let (rect, _) = ui.allocate_exact_size(
+        egui::vec2(ui.available_width(), 1.0),
+        egui::Sense::hover(),
+    );
+    ui.painter().hline(
+        rect.x_range(),
+        rect.min.y,
+        egui::Stroke::new(1.0, egui::Color32::from_gray(96)),
+    );
+    ui.add_space(3.0);
+    ui.label(egui::RichText::new(title).strong());
+    ui.add_space(3.0);
+}
+
+/// A row centred in the panel, as Corel stacks Steps and Offset and the
+/// swatches: measure the content, then pad each side equally.
+fn centred_row<R>(
+    ui: &mut Ui,
+    label: &str,
+    content_after: f32,
+    add: impl FnOnce(&mut Ui) -> R,
+) -> R {
+    let g = ui.painter().layout_no_wrap(
+        label.to_string(),
+        egui::FontId::default(),
+        egui::Color32::WHITE,
+    );
+    let w = g.rect.width() + 2.0 + content_after;
+    let pad = ((ui.available_width() - w) / 2.0).max(0.0);
+    ui.horizontal(|ui| {
+        ui.add_space(pad);
+        ui.label(label);
+        ui.add_space(2.0);
+        add(ui)
+    })
+    .inner
+}
+
 /// The Contour docker's panel, laid out as the Corel docker: a
 /// "Contour alignment" section with the direction buttons and the Steps
 /// and Offset spinners beside them, a "Corner" section of three buttons,
@@ -55,8 +98,8 @@ pub fn contour_docker(app: &mut App, ui: &mut Ui) {
     ui.spacing_mut().item_spacing.y = 6.0;
     docker_form::begin_page(ui);
 
-    docker_form::section(ui, Some(&tr("docker.contour_alignment")));
-    ui.horizontal_wrapped(|ui| {
+    corel_section(ui, &tr("docker.contour_alignment"));
+    ui.horizontal(|ui| {
         for d in ContourDirection::ALL {
             if ui
                 .iselectable(s.direction == d, d.key())
@@ -68,9 +111,9 @@ pub fn contour_docker(app: &mut App, ui: &mut Ui) {
                 changed = true;
             }
         }
-        ui.add_space(8.0);
-        ui.label(tr("docker.steps"));
-        ui.add_space(2.0);
+    });
+    // Steps and Offset, one above the other, centred, as Corel stacks them.
+    centred_row(ui, &tr("docker.steps"), 52.0, |ui| {
         let mut n = s.steps as f64;
         if ui
             .add(
@@ -84,9 +127,8 @@ pub fn contour_docker(app: &mut App, ui: &mut Ui) {
             s.steps = n.round().clamp(1.0, 999.0) as u32;
             changed = true;
         }
-        ui.add_space(8.0);
-        ui.label(tr("docker.offset"));
-        ui.add_space(2.0);
+    });
+    centred_row(ui, &tr("docker.offset"), 76.0, |ui| {
         let mut o = app.units.world_from_mm(s.offset);
         if ui
             .add(
@@ -105,7 +147,7 @@ pub fn contour_docker(app: &mut App, ui: &mut Ui) {
         }
     });
 
-    docker_form::section(ui, Some(&tr("docker.corner")));
+    corel_section(ui, &tr("docker.corner"));
     ui.horizontal(|ui| {
         for (j, pic, key) in [
             (Join::Miter, Pic::JoinMiter, "docker.join_miter"),
@@ -121,7 +163,7 @@ pub fn contour_docker(app: &mut App, ui: &mut Ui) {
         }
     });
 
-    docker_form::section(ui, Some(&tr("docker.color_blend")));
+    corel_section(ui, &tr("docker.color_blend"));
     ui.horizontal(|ui| {
         for b in 0..3u8 {
             if ui
@@ -134,9 +176,14 @@ pub fn contour_docker(app: &mut App, ui: &mut Ui) {
             }
         }
     });
-    ui.horizontal(|ui| {
-        ui.label(tr("docker.outline"));
-        ui.add_space(2.0);
+    // Corel stacks the Outline and Fill swatches, centred. The third
+    // swatch — the end colour of a fountain fill (#1265) — shows only
+    // when a fountain-filled object is selected.
+    let fountain = app
+        .selected_shapes()
+        .iter()
+        .any(|sh| matches!(sh.fill, tracedraw_core::Fill::Fountain(_)));
+    centred_row(ui, &tr("docker.outline"), 36.0, |ui| {
         changed |= color_pick(
             ui,
             &palette,
@@ -145,9 +192,8 @@ pub fn contour_docker(app: &mut App, ui: &mut Ui) {
             &tr("docker.outline_color"),
             true,
         );
-        ui.add_space(8.0);
-        ui.label(tr("docker.fill"));
-        ui.add_space(2.0);
+    });
+    centred_row(ui, &tr("docker.fill"), 36.0, |ui| {
         changed |= color_pick(
             ui,
             &palette,
@@ -156,34 +202,37 @@ pub fn contour_docker(app: &mut App, ui: &mut Ui) {
             &tr("docker.fill_color"),
             true,
         );
-        ui.add_space(6.0);
-        // The end of a fountain fill (#1265): only fountain-filled
-        // objects use it, their steps keeping the fountain.
-        changed |= color_pick(
-            ui,
-            &palette,
-            "contour_fill_end_to",
-            &mut s.fill_end_to,
-            &tr("contour.last_fill_color"),
-            true,
-        );
     });
+    if fountain {
+        centred_row(ui, &tr("contour.last_fill_color"), 36.0, |ui| {
+            changed |= color_pick(
+                ui,
+                &palette,
+                "contour_fill_end_to",
+                &mut s.fill_end_to,
+                &tr("contour.last_fill_color"),
+                true,
+            );
+        });
+    }
 
-    docker_form::section(ui, Some(&tr("docker.acceleration")));
+    corel_section(ui, &tr("docker.acceleration"));
+    // Corel's sliders run the full width of the panel, each under its
+    // own label.
+    ui.label(tr("docker.object"));
     let mut obj = (s.accel_objects * 100.0).round() as i32;
-    let obj_changed = docker_form::row(ui, &tr("docker.object"), |ui| {
-        ui.add(crate::ui::Slider::new(&mut obj, -100..=100).suffix(" %"))
-            .changed()
-    });
+    let obj_changed = ui
+        .add(crate::ui::Slider::new(&mut obj, -100..=100).suffix(" %"))
+        .changed();
     if obj_changed {
         s.accel_objects = obj as f64 / 100.0;
         changed = true;
     }
+    ui.label(tr("docker.color"));
     let mut col = (s.accel_colors * 100.0).round() as i32;
-    let col_changed = docker_form::row(ui, &tr("docker.color"), |ui| {
-        ui.add(crate::ui::Slider::new(&mut col, -100..=100).suffix(" %"))
-            .changed()
-    });
+    let col_changed = ui
+        .add(crate::ui::Slider::new(&mut col, -100..=100).suffix(" %"))
+        .changed();
     if col_changed {
         s.accel_colors = col as f64 / 100.0;
         changed = true;
@@ -196,9 +245,7 @@ pub fn contour_docker(app: &mut App, ui: &mut Ui) {
             s.accel_objects = s.accel_colors;
         }
     }
-    docker_form::indented(ui, |ui| {
-        ui.checkbox(&mut s.link_accel, tr("docker.blend_link_accel"));
-    });
+    ui.checkbox(&mut s.link_accel, tr("docker.blend_link_accel"));
 
     let bare = has_bare(app);
     // Corel's Apply: full width, plain centred label.
