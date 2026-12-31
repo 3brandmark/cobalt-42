@@ -197,10 +197,9 @@ fn paint_swatch(ui: &mut Ui, paint: Option<&Fill>, mixed: bool) -> egui::Respons
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(80.0, 22.0), egui::Sense::click());
     crate::theme::paint_icon_button(ui.painter(), rect, resp.hovered(), false);
     let p = ui.painter();
-    let sw = egui::Rect::from_min_max(
-        rect.left_top() + egui::vec2(4.0, 4.0),
-        egui::pos2(rect.right() - 16.0, rect.bottom() - 4.0),
-    );
+    // The colour fills the whole box, as in Corel, so the swatch and the
+    // width box below read as the same size.
+    let sw = rect;
     match paint.filter(|_| !mixed) {
         Some(f) if !matches!(f, Fill::None) => {
             let c = crate::app::fill_preview_color(f).unwrap_or(egui::Color32::GRAY);
@@ -216,10 +215,10 @@ fn paint_swatch(ui: &mut Ui, paint: Option<&Fill>, mixed: bool) -> egui::Respons
         None => {}
     }
     p.rect_stroke(
-        sw,
-        0.0,
-        egui::Stroke::new(1.0, Tokens::border()),
-        egui::StrokeKind::Outside,
+        rect,
+        2.0,
+        egui::Stroke::new(1.0, Tokens::control_border()),
+        egui::StrokeKind::Inside,
     );
     drop_arrow(p, egui::pos2(rect.right() - 8.0, rect.center().y));
     resp
@@ -434,11 +433,25 @@ pub(super) fn outline_editor(
                 } else {
                     tr("toolbar.none")
                 };
-                ui.add_sized(
-                    egui::vec2(80.0, 22.0),
-                    egui::Label::new(text).selectable(false),
-                )
-                .rich_tip(width_tip.clone());
+                // A box, as in Corel: the same size and border as the
+                // colour box above, so the two read as one column.
+                let (rect, resp) =
+                    ui.allocate_exact_size(egui::vec2(80.0, 22.0), egui::Sense::hover());
+                crate::theme::paint_icon_button(ui.painter(), rect, resp.hovered(), false);
+                ui.painter().rect_stroke(
+                    rect,
+                    2.0,
+                    egui::Stroke::new(1.0, Tokens::control_border()),
+                    egui::StrokeKind::Inside,
+                );
+                ui.painter().text(
+                    rect.center(),
+                    egui::Align2::CENTER_CENTER,
+                    text,
+                    egui::FontId::proportional(12.0),
+                    Tokens::text(),
+                );
+                resp.rich_tip(width_tip.clone());
             }
         }
         let (rect, resp) = ui.allocate_exact_size(egui::vec2(18.0, 22.0), egui::Sense::click());
