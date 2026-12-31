@@ -8173,6 +8173,19 @@ pub(crate) mod tests {
         app.show_welcome = false;
         app.settings.autocorrect.enabled = false;
         app.settings.properties_closed.clear();
+        // This test walks the grouped editor's titled groups; the fork
+        // defaults to the classic (tab) layout, so pin the mode it was
+        // written for.
+        app.settings.properties_classic = false;
+        // The fork's default stroke is hairline, which hides the grouped
+        // editor's Width row; give the default a real width so the row
+        // and its label show, as upstream's test expects.
+        app.set_default_properties(tracedraw_core::DefaultKind::Graphic, |p| {
+            p.stroke = Some(tracedraw_core::Stroke {
+                width: 0.5,
+                ..Default::default()
+            });
+        });
         app.show_dockers = true;
         app.docker_tab = DockerTab::Properties;
         // The texts painted, with where they are.
@@ -8258,13 +8271,9 @@ pub(crate) mod tests {
                     .unwrap_or_else(|| panic!("{what}: {key} missing in {texts:?}"))
             };
             let mut last = f32::MIN;
-            for (title, first) in [
-                ("docker.group_appearance", "docker.hairline"),
-                ("docker.group_caps_corners", "docker.caps"),
-                ("docker.group_arrowheads", "arrowhead_editor.share"),
-                ("docker.group_line_style", "docker.dash"),
-                ("docker.group_position", "docker.outline_position"),
-            ] {
+            // The fork's grouped editor keeps one group heading (Arrow-
+            // heads); the other rows sit in the label column (f69b534ec).
+            for (title, first) in [("docker.group_arrowheads", "arrowhead_editor.share")] {
                 let (t, f) = (y_of(title), y_of(first));
                 assert!(
                     last < t && t < f,
@@ -8332,6 +8341,8 @@ pub(crate) mod tests {
         app2.show_welcome = false;
         app2.settings.autocorrect.enabled = false;
         app2.settings.properties_closed.clear();
+        // As above: the grouped editor's nib slider carries the label.
+        app2.settings.properties_classic = false;
         app2.show_dockers = true;
         app2.docker_tab = DockerTab::Properties;
         let id = app2

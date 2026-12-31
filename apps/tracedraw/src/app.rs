@@ -17284,10 +17284,11 @@ mod tests {
         app.callout_style.gap = 2.5;
         app.distort.mode = crate::distort_tool::DistortMode::Zipper;
         app.distort.frequency = 9;
-        // The palette starts at the bottom; moved to the right, it stays.
+        // The palette starts at the right (the fork's default, dd4b94898);
+        // moved, it stays.
         use crate::ui::bars::{move_bar, Bar, Dock};
-        assert_eq!(app.settings.bars.dock(Bar::Palette), Dock::Bottom);
-        move_bar(&mut app, Bar::Palette, Dock::Right, None);
+        assert_eq!(app.settings.bars.dock(Bar::Palette), Dock::Right);
+        move_bar(&mut app, Bar::Palette, Dock::Bottom, None);
         // The Multipage View stays on for the drawings opened next (#3724).
         app.set_multipage(true);
         app.sync_settings();
@@ -17311,7 +17312,7 @@ mod tests {
         assert!(next.color_docker.lock && !next.color_docker.live);
         assert_eq!(next.align_to, crate::ops2::AlignTo::PageCenter);
         assert_eq!(next.distribute_to, crate::ops::DistributeTo::Page);
-        assert_eq!(next.settings.bars.dock(Bar::Palette), Dock::Right);
+        assert_eq!(next.settings.bars.dock(Bar::Palette), Dock::Bottom);
         assert_eq!(
             next.envelope_mode,
             tracedraw_core::envelope::Mode::DoubleArc
