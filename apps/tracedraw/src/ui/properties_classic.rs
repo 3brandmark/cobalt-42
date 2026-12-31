@@ -407,6 +407,8 @@ pub(super) fn outline_editor(
         ui.spacing_mut().item_spacing.x = 2.0;
         let width_tip = crate::ui::tips::pair("toolbar.outline_width", "docker.outline_width_desc");
         let width_mixed = mix.presence || mix.has(StrokeField::Width);
+        let mut anchor = egui::Rect::ZERO;
+        let mut open = false;
         match stroke.as_mut() {
             Some(s) if s.width > Stroke::HAIRLINE + 1e-9 || width_mixed => {
                 let mut v = u.from_mm(s.width);
@@ -426,6 +428,12 @@ pub(super) fn outline_editor(
                     touched.push(StrokeField::Width);
                     changed = true;
                 }
+                let (rect, resp) =
+                    ui.allocate_exact_size(egui::vec2(18.0, 22.0), egui::Sense::click());
+                crate::theme::paint_icon_button(ui.painter(), rect, resp.hovered(), false);
+                drop_arrow(ui.painter(), rect.center());
+                open = resp.rich_tip(width_tip.clone()).clicked();
+                anchor = rect;
             }
             other => {
                 let text = if other.is_some() {
@@ -433,10 +441,11 @@ pub(super) fn outline_editor(
                 } else {
                     tr("toolbar.none")
                 };
-                // A box, as in Corel: the same size and border as the
-                // colour box above, so the two read as one column.
+                // One box, as in Corel: the same size and border as the
+                // colour box above, the list's arrow inside it on the
+                // right, the text on the left.
                 let (rect, resp) =
-                    ui.allocate_exact_size(egui::vec2(80.0, 22.0), egui::Sense::hover());
+                    ui.allocate_exact_size(egui::vec2(80.0, 22.0), egui::Sense::click());
                 crate::theme::paint_icon_button(ui.painter(), rect, resp.hovered(), false);
                 ui.painter().rect_stroke(
                     rect,
@@ -445,24 +454,23 @@ pub(super) fn outline_editor(
                     egui::StrokeKind::Inside,
                 );
                 ui.painter().text(
-                    rect.center(),
-                    egui::Align2::CENTER_CENTER,
+                    egui::pos2(rect.left() + 6.0, rect.center().y),
+                    egui::Align2::LEFT_CENTER,
                     text,
                     egui::FontId::proportional(12.0),
                     Tokens::text(),
                 );
-                resp.rich_tip(width_tip.clone());
+                drop_arrow(ui.painter(), egui::pos2(rect.right() - 8.0, rect.center().y));
+                open = resp.rich_tip(width_tip.clone()).clicked();
+                anchor = rect;
             }
         }
-        let (rect, resp) = ui.allocate_exact_size(egui::vec2(18.0, 22.0), egui::Sense::click());
-        crate::theme::paint_icon_button(ui.painter(), rect, resp.hovered(), false);
-        drop_arrow(ui.painter(), rect.center());
         let list = ui.id().with("classic_outline_widths");
-        if resp.rich_tip(width_tip).clicked() {
+        if open {
             egui::Popup::toggle_id(ui.ctx(), list);
         }
         let ctx = ui.ctx().clone();
-        egui::Popup::new(list, ctx, rect, ui.layer_id())
+        egui::Popup::new(list, ctx, anchor, ui.layer_id())
             .open_memory(None)
             .close_behavior(egui::PopupCloseBehavior::CloseOnClick)
             .show(|ui| {
