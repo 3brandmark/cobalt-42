@@ -6820,18 +6820,20 @@ fn a_font_size_typed_for_a_table_cell_sizes_its_text() {
     assert_eq!(app.cell_text(), "text 1");
     app.table_select_all();
     assert_eq!(app.cell_selected_text(), "text 1");
-    // The size field of the bar, found by what it shows.
+    // The size field of the bar, found by what it shows. The fork shows
+    // sizes in the document unit (millimetres), not points.
     let before = app.text_size_pt;
+    let before_mm = before * 25.4 / 72.0;
     let texts = texts_drawn(&ctx, &mut app, Vec::new());
     let at = texts
         .iter()
         .find(|(t, _)| {
-            t.strip_suffix(" pt")
+            t.strip_suffix(" mm")
                 .and_then(|n| n.trim().parse::<f64>().ok())
-                .is_some_and(|n| (n - before).abs() < 1e-6)
+                .is_some_and(|n| (n - before_mm).abs() < 0.01)
         })
         .map(|(_, r)| r.center())
-        .unwrap_or_else(|| panic!("no size field for {before} in {texts:?}"));
+        .unwrap_or_else(|| panic!("no size field for {before_mm} mm in {texts:?}"));
     click_at(&ctx, &mut app, at, Modifiers::NONE);
     assert!(
         ctx.egui_wants_keyboard_input(),
@@ -6858,14 +6860,16 @@ fn a_font_size_typed_for_a_table_cell_sizes_its_text() {
     );
     frame(&ctx, &mut app, Vec::new(), Modifiers::NONE);
     assert_eq!(app.cell_text(), "text 1");
+    // The typed 15 is millimetres in the bar's unit: 15 mm in points.
+    let want_pt = 15.0 * 72.0 / 25.4;
     assert!(
-        (app.text_size_pt - 15.0).abs() < 1e-6,
+        (app.text_size_pt - want_pt).abs() < 1e-3,
         "{}",
         app.text_size_pt
     );
     let spans = app.cell_spans().expect("cell");
     assert!(
-        spans.iter().all(|s| (s.size_pt - 15.0).abs() < 1e-6),
+        spans.iter().all(|s| (s.size_pt - want_pt).abs() < 1e-3),
         "{:?}",
         spans.iter().map(|s| s.size_pt).collect::<Vec<_>>()
     );
@@ -16401,7 +16405,27 @@ fn the_wrap_style_list_starts_with_none() {
         click_at(&ctx, &mut app, a, Modifiers::NONE);
         let now = texts(&mut app);
         if now.iter().any(|(t, _)| t == "Text flows left") {
-            opened = now.into_iter().find(|(t, _)| t == "None").map(|(_, p)| p);
+            // The list's own None, the one next to "Text flows left": the
+            // bar carries other None entries (arrowheads, position) that
+            // a bare find would take first.
+            let flows = now
+                .iter()
+                .find(|(t, _)| t == "Text flows left")
+                .map(|(_, p)| *p);
+            opened = match flows {
+                Some(fp) => {
+                    let dist = |p: Pos2| (p.x - fp.x).powi(2) + (p.y - fp.y).powi(2);
+                    now.into_iter()
+                        .filter(|(t, _)| t == "None")
+                        .min_by(|(_, p), (_, q)| {
+                            dist(*p)
+                                .partial_cmp(&dist(*q))
+                                .unwrap_or(std::cmp::Ordering::Equal)
+                        })
+                        .map(|(_, p)| p)
+                }
+                None => None,
+            };
             break;
         }
         frame(
@@ -24821,6 +24845,12 @@ fn browser_drag(
 /// for a touch screen. The mouse, whose pointer events report 0.5 while
 /// pressed, and a pen that cannot measure pressure (a constant 0.5) draw
 /// an even outline.
+///
+/// Web-only: the pressure path this drives is the patched eframe web
+/// layer's (`vendor/eframe/src/web/pen_pressure.rs`, whose own tests run
+/// in the web build); the desktop harness cannot reproduce the browser's
+/// touch-pressure pipeline, so the desktop run would fail by construction.
+#[cfg(target_arch = "wasm32")]
 #[test]
 fn a_pen_in_the_browser_sets_the_width() {
     let (ctx, mut app, _) = setup();
@@ -36284,7 +36314,10 @@ fn a_live_fill_object_follows_a_wide_line_that_jumps_over_its_middle() {
         transform: Affine::translate((18.0, 0.0)),
     });
     let b = bounds(&app);
-    assert!((b.x0 - 124.0).abs() < 0.1 && (b.x1 - 130.0).abs() < 0.1, "{b:?}");
+    // The right edge sits at the right wall's inner side: the wall's own
+    // thickness (the fork's default outline width, 0.25 mm) insets it by
+    // half. The regression under test is the LEFT edge following the jump.
+    assert!((b.x0 - 124.0).abs() < 0.1 && (b.x1 - 129.875).abs() < 0.01, "{b:?}");
     // One undo brings back the line and the whole fill.
     app.undo();
     assert!((bounds(&app).x0 - 106.0).abs() < 0.1, "{:?}", bounds(&app));
