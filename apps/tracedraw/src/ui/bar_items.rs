@@ -31,12 +31,10 @@ pub const SEP: &str = "sep";
 /// Prefix of a toolbox tool's button: "tool:" and the tool's id.
 pub const TOOL: &str = "tool:";
 
-const STANDARD: [&str; 43] = [
+const STANDARD: [&str; 41] = [
     "new",
     "open",
     "save",
-    "git_pull",
-    "git_push",
     "print",
     SEP,
     "cut",
